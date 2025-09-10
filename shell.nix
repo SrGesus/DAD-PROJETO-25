@@ -11,7 +11,7 @@ pkgs.mkShell {
     jdk23
     maven
     protobuf_29
-    steam-run
+    tmux
 
     # VSCode
     (vscode-with-extensions.override {
