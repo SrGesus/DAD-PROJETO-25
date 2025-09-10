@@ -2,3 +2,5 @@ contract/pom.xml
 .vscode
 .DS_Store
 **/.DS_Store
+.idea
+*target*
