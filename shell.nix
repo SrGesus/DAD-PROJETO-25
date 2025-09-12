@@ -1,9 +1,6 @@
 {
   pkgs ? import <nixpkgs> { },
 }:
-let
-  stdenv = pkgs.stdenv;
-in
 pkgs.mkShell {
   name = "java-dev-env";
 
