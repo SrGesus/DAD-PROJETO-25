@@ -1,39 +1,37 @@
 #!/usr/bin/env bash
 
-# Run mvn clean install
-mvn clean install &
-
 # Default vars
 port=15000
 capacity=10
-server_count=3
-client_count=2
+client_count=1
 schedule=A
+debug=false
 
 # print usage
 usage() {
-    echo "Usage: $0 [-p | --port port] [-c | --capacity count] [-v]"
+    echo "Usage: $0 [-p | --port port] [-c | --capacity count] [-s | --schedule schedule] [-n | --client-count count] [-d]"
     echo "  -p,--port Set the port (default: $port)"
-    echo "  -c,--capacity Set the max capacity (default: 10)"
-    echo "  -n,--server-count Set the number of server nodes (default: 3)"
-    echo "  -v  Enable verbose mode"
+    echo "  -c,--capacity Set the max capacity in meetings (default: 10)"
+    echo "  -s,--schedule Set the schedule to be run (default: A)"
+    echo "  -n,--client-count Set the number of clients to be run (default: 1)"
+    echo "  -d  Run a console"
 }
 
 # Parse long options and convert to short options
 for arg in "$@"; do
     shift
     case "$arg" in
-        "--port")      set -- "$@" "-p" ;;
+        "--port")         set -- "$@" "-p" ;;
         "--capacity")     set -- "$@" "-c" ;;
-        "--verbose")   set -- "$@" "-v" ;;
-        "--server-count")   set -- "$@" "-n" ;;
-        "--help")   set -- "$@" "-h" ;;
-        *)            set -- "$@" "$arg" ;;
+        "--schedule")     set -- "$@" "-s" ;;
+        "--client-count") set -- "$@" "-n" ;;
+        "--help")         set -- "$@" "-h" ;;
+        *)                set -- "$@" "$arg" ;;
     esac
 done
 
 # Parse options
-while getopts "p:c:v:n:h" opt; do
+while getopts "p:c:s:dh" opt; do
     case "$opt" in
         p)
             port="$OPTARG"
@@ -41,11 +39,11 @@ while getopts "p:c:v:n:h" opt; do
         c)
             capacity="$OPTARG"
             ;;
-        v)
-            verbose=true
+        s)
+            schedule="$OPTARG"
             ;;
-        n)
-            server_count="$OPTARG"
+        d)
+            debug=true
             ;;
         h)
             usage
@@ -58,27 +56,52 @@ while getopts "p:c:v:n:h" opt; do
     esac
 done
 
-echo "port         = " $port
-echo "capacity     = " $capacity
-echo "server count = " $server_count
-echo "client count = " $client_count
+case "$schedule" in
+    A)
+      server_count=3
+      ;;
+    B)
+      server_count=5
+      ;;
+    *)
+      echo "ERROR: Schedule must be either A or B."
+      usage
+      exit 1
+      ;;
+esac
 
 ADDITIONAL_SERVERS=()
 
-for i in $(seq $(( $server_count - 1 ))); do 
+for i in $(seq $(( server_count - 1 ))); do
     ADDITIONAL_SERVERS+=("split-window" "mvn exec:java -pl server -Dexec.args='$port $i $schedule $capacity'" ";")
 done
 
 ADDITIONAL_CLIENTS=()
 
-for i in $(seq $(( $client_count - 1 ))); do 
+for i in $(seq $(( client_count - 1 ))); do
     ADDITIONAL_CLIENTS+=("split-window" "mvn exec:java -pl app -Dexec.args='$(( $i + 1)) localhost $port $schedule'" ";")
 done
 
-wait $(jobs -p)
+ADDITIONAL_CONSOLE=()
+if $debug; then
+    ADDITIONAL_CONSOLE+=("split-window" "mvn exec:java -pl console -Dexec.args='localhost $port $schedule'" ";")
+fi
+
+# Run mvn clean install
+mvn clean install
+
+# Wait for mvn clean install
+#wait $(jobs -p)
+
+echo "port         = " "$port"
+echo "capacity     = " "$capacity"
+echo "schedule     = " "$schedule"
+echo "client count = " "$client_count"
+echo "console      = " "$debug"
+echo
 
 tmux \
     new-session "mvn exec:java -pl server -Dexec.args=\"$port 0 $schedule $capacity\"" \; \
     split-window -h "mvn exec:java -pl app -Dexec.args=\"1 localhost $port $schedule\"" \; \
     last-pane \; "${ADDITIONAL_SERVERS[@]}" \
-    select-pane -R \; "${ADDITIONAL_CLIENTS[@]}"
+    select-pane -R \; "${ADDITIONAL_CLIENTS[@]}" "${ADDITIONAL_CONSOLE[@]}"
