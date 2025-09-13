@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 
+# Run mvn clean install
+mvn clean install &
+
 # Default vars
 port=15000
 capacity=10
 server_count=3
+client_count=2
+schedule=A
 
 # print usage
 usage() {
@@ -56,15 +61,24 @@ done
 echo "port         = " $port
 echo "capacity     = " $capacity
 echo "server count = " $server_count
+echo "client count = " $client_count
 
-ADDITIONAL_SERVERS_STR=()
+ADDITIONAL_SERVERS=()
 
 for i in $(seq $(( $server_count - 1 ))); do 
-    ADDITIONAL_SERVERS_STR+=("split-window" "mvn exec:java -pl server -Dexec.args='$port $i A $capacity'" ";")
+    ADDITIONAL_SERVERS+=("split-window" "mvn exec:java -pl server -Dexec.args='$port $i $schedule $capacity'" ";")
 done
 
+ADDITIONAL_CLIENTS=()
+
+for i in $(seq $(( $client_count - 1 ))); do 
+    ADDITIONAL_CLIENTS+=("split-window" "mvn exec:java -pl app -Dexec.args='$(( $i + 1)) localhost $port $schedule'" ";")
+done
+
+wait $(jobs -p)
+
 tmux \
-    new-session "mvn exec:java -pl server -Dexec.args=\"$port 0 A $capacity\"" \; \
-    split-window -h "mvn exec:java -pl app -Dexec.args=\"1 localhost $port A\"" \; \
-    last-pane \; "${ADDITIONAL_SERVERS_STR[@]}" \
-    select-pane -R
+    new-session "mvn exec:java -pl server -Dexec.args=\"$port 0 $schedule $capacity\"" \; \
+    split-window -h "mvn exec:java -pl app -Dexec.args=\"1 localhost $port $schedule\"" \; \
+    last-pane \; "${ADDITIONAL_SERVERS[@]}" \
+    select-pane -R \; "${ADDITIONAL_CLIENTS[@]}"

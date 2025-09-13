@@ -10,6 +10,8 @@ pkgs.mkShell {
     protobuf_29
     tmux
 
+    jetbrains.idea-ultimate
+
     # VSCode
     (vscode-with-extensions.override {
       # When the extension is already available in the default extensions set.
