@@ -4,11 +4,17 @@
 	<modelVersion>4.0.0</modelVersion>
 	<!-- http://maven.apache.org/pom.html#Quick_Overview -->
 
-	<groupId>dida2526</groupId>
-	<artifactId>didameetings-server</artifactId>
+    <artifactId>didameetings-server</artifactId>
 	<version>v1</version>
 	<packaging>jar</packaging>
 	<name>${project.artifactId}</name>
+
+    <parent>
+        <groupId>dida2526</groupId>
+        <artifactId>didameetings</artifactId>
+        <version>v1</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
 
 	<!-- Properties are variables used to customize the behavior of Maven and its plug-ins. -->
 	<properties>
