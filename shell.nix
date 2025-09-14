@@ -20,6 +20,9 @@ pkgs.mkShell {
         vscjava.vscode-maven
         redhat.java
         jnoortheen.nix-ide
+        zxh404.vscode-proto3
+
+
       ];
     })
   ];

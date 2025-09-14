@@ -209,10 +209,23 @@ public class Console {
                                     break;
                                 default:
                                     mode = 0;
-                                    System.out.println("usage: debug mode replica");
                                     break;
                             }
                             replica = Integer.parseInt(parameter2);
+                            if (mode == 0) {
+                                System.out.println("usage: debug mode replica");
+                                System.out.println(" modes:");
+                                System.out.println("  crash");
+                                System.out.println("  freeze");
+                                System.out.println("  unfreeze");
+                                System.out.println("  slow-mode-on");
+                                System.out.println("  slow-mode-off");
+                                break;
+                            }
+                            if (replica >= n_servers) {
+                                System.out.println("ERROR: replica id is too large !!!!");
+                                break;
+                            }
                             System.out.println(
                                     "setting debug with mode " + mode + " on replica " + replica);
 
@@ -248,9 +261,21 @@ public class Console {
                             } else System.out.println("no reply received");
                         } catch (NumberFormatException e) {
                             System.out.println("usage: debug mode replica");
+                            System.out.println(" modes:");
+                            System.out.println("  crash");
+                            System.out.println("  freeze");
+                            System.out.println("  unfreeze");
+                            System.out.println("  slow-mode-on");
+                            System.out.println("  slow-mode-off");
                         }
                     } else {
                         System.out.println("usage: debug mode replica");
+                        System.out.println(" modes:");
+                        System.out.println("  crash");
+                        System.out.println("  freeze");
+                        System.out.println("  unfreeze");
+                        System.out.println("  slow-mode-on");
+                        System.out.println("  slow-mode-off");
                     }
                     break;
                 case "exit":

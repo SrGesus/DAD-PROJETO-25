@@ -10,6 +10,7 @@ debug=false
 # print usage
 usage() {
     echo "Usage: $0 [-p | --port port] [-c | --capacity count] [-s | --schedule schedule] [-n | --client-count count] [-d]"
+    echo " Options:"
     echo "  -p,--port Set the port (default: $port)"
     echo "  -c,--capacity Set the max capacity in meetings (default: 10)"
     echo "  -s,--schedule Set the schedule to be run (default: A)"

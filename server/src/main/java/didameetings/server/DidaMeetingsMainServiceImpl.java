@@ -11,14 +11,6 @@ public class DidaMeetingsMainServiceImpl
 
     DidaMeetingsServerState server_state;
 
-    private static final int MAX_DELAY = 5000;
-
-    private int randomDelay(int max_delay) {
-        Random rand = new Random();
-        return rand.nextInt(max_delay);
-    }
-
-
     public DidaMeetingsMainServiceImpl(DidaMeetingsServerState state) {
         this.server_state = state;
     }
@@ -27,25 +19,10 @@ public class DidaMeetingsMainServiceImpl
     public void open(
             DidaMeetingsMain.OpenRequest request,
             StreamObserver<DidaMeetingsMain.OpenReply> responseObserver) {
-        if(server_state.getFreezed()) {
-            // freezed server
-            while(server_state.getFreezed()) {
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }
-        }
-        if(server_state.getDelayed()) {
-            // introduce random delay
-            int delay = randomDelay(MAX_DELAY);
-            try {
-                Thread.sleep(delay);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
+
+        // Handle debug mode
+        server_state.delayBeforeRequest();
+
         // for debug purposes
         System.out.println("Receiving open request:" + request);
 
@@ -79,25 +56,8 @@ public class DidaMeetingsMainServiceImpl
             DidaMeetingsMain.AddRequest request,
             StreamObserver<DidaMeetingsMain.AddReply> responseObserver) {
 
-        if(server_state.getFreezed()) {
-            // freezed server
-            while(server_state.getFreezed()) {
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }
-        }
-        if(server_state.getDelayed()) {
-            // introduce random delay
-            int delay = randomDelay(MAX_DELAY);
-            try {
-                Thread.sleep(delay);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
+        // Handle debug mode
+        server_state.delayBeforeRequest();
 
         // for debug purposes
         System.out.println("Receiving add request:" + request);
@@ -133,26 +93,9 @@ public class DidaMeetingsMainServiceImpl
     public void topic(
             DidaMeetingsMain.TopicRequest request,
             StreamObserver<DidaMeetingsMain.TopicReply> responseObserver) {
-        
-        if(server_state.getFreezed()) {
-            // freezed server
-            while(server_state.getFreezed()) {
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }
-        }
-        if(server_state.getDelayed()) {
-            // introduce random delay
-            int delay = randomDelay(MAX_DELAY);
-            try {
-                Thread.sleep(delay);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
+
+        // Handle debug mode
+        server_state.delayBeforeRequest();
 
         // for debug purposes
         System.out.println("Receiving topic request:" + request);
@@ -190,26 +133,9 @@ public class DidaMeetingsMainServiceImpl
     public void close(
             DidaMeetingsMain.CloseRequest request,
             StreamObserver<DidaMeetingsMain.CloseReply> responseObserver) {
-        
-        if(server_state.getFreezed()) {
-            // freezed server
-            while(server_state.getFreezed()) {
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }
-        }
-        if(server_state.getDelayed()) {
-            // introduce random delay
-            int delay = randomDelay(MAX_DELAY);
-            try {
-                Thread.sleep(delay);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
+
+        // Handle debug mode
+        server_state.delayBeforeRequest();
 
         // for debug purposes
         System.out.println("Receiving close request:" + request);
@@ -244,26 +170,9 @@ public class DidaMeetingsMainServiceImpl
     public void dump(
             DidaMeetingsMain.DumpRequest request,
             StreamObserver<DidaMeetingsMain.DumpReply> responseObserver) {
-        
-        if(server_state.getFreezed()) {
-            // freezed server
-            while(server_state.getFreezed()) {
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }
-        }
-        if(server_state.getDelayed()) {
-            // introduce random delay
-            int delay = randomDelay(MAX_DELAY);
-            try {
-                Thread.sleep(delay);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
+
+        // Handle debug mode
+        server_state.delayBeforeRequest();
 
         // for debug purposes
         System.out.println("Receiving dump request:" + request);
