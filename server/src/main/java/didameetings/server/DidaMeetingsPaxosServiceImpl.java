@@ -12,6 +12,13 @@ public class DidaMeetingsPaxosServiceImpl
         extends DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceImplBase {
     DidaMeetingsServerState server_state;
 
+    private static final int MAX_DELAY = 5000;
+
+    private int randomDelay(int max_delay) {
+        Random rand = new Random();
+        return rand.nextInt(max_delay);
+    }
+
     public DidaMeetingsPaxosServiceImpl(DidaMeetingsServerState state) {
         this.server_state = state;
     }
@@ -20,6 +27,21 @@ public class DidaMeetingsPaxosServiceImpl
     public void phaseone(
             DidaMeetingsPaxos.PhaseOneRequest request,
             StreamObserver<DidaMeetingsPaxos.PhaseOneReply> responseObserver) {
+
+        if(server_state.getFreezed()) {
+            // drop request
+            System.out.println("Freezed server: dropping request");
+            return;
+        }
+        if(server_state.getDelayed()) {
+            // introduce random delay
+            int delay = randomDelay(MAX_DELAY);
+            try {
+                Thread.sleep(delay);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
         // System.out.println("Receive phase1 request: \n" + request);
 
         int instance = request.getInstance();
@@ -63,6 +85,21 @@ public class DidaMeetingsPaxosServiceImpl
     public void phasetwo(
             DidaMeetingsPaxos.PhaseTwoRequest request,
             StreamObserver<DidaMeetingsPaxos.PhaseTwoReply> responseObserver) {
+        
+        if(server_state.getFreezed()) {
+            // drop request
+            System.out.println("Freezed server: dropping request");
+            return;
+        }
+        if(server_state.getDelayed()) {
+            // introduce random delay
+            int delay = randomDelay(MAX_DELAY);
+            try {
+                Thread.sleep(delay);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
         // System.out.println ("Receive phase two request: \n" + request);
 
         int instance = request.getInstance();
@@ -143,6 +180,21 @@ public class DidaMeetingsPaxosServiceImpl
     public void learn(
             DidaMeetingsPaxos.LearnRequest request,
             StreamObserver<DidaMeetingsPaxos.LearnReply> responseObserver) {
+        
+        if(server_state.getFreezed()) {
+            // drop request
+            System.out.println("Freezed server: dropping request");
+            return;
+        }
+        if(server_state.getDelayed()) {
+            // introduce random delay
+            int delay = randomDelay(MAX_DELAY);
+            try {
+                Thread.sleep(delay);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
         // System.out.println("Receive learn request: \n" + request);
 
         int instance = request.getInstance();

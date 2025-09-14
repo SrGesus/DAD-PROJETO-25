@@ -190,7 +190,28 @@ public class Console {
                     System.out.println("debug " + parameter1 + " " + parameter2);
                     if ((parameter1 != null) && (parameter2 != null)) {
                         try {
-                            mode = Integer.parseInt(parameter1);
+                            // mode changed to be intuitive
+                            switch (parameter1) {
+                                case "crash":
+                                    mode = 1;
+                                    break;
+                                case "freeze":
+                                    mode = 2;
+                                    break;
+                                case "unfreeze":
+                                    mode = 3;
+                                    break;
+                                case "slow-mode-on":
+                                    mode = 4;
+                                    break;
+                                case "slow-mode-off":
+                                    mode = 5;
+                                    break;
+                                default:
+                                    mode = 0;
+                                    System.out.println("usage: debug mode replica");
+                                    break;
+                            }
                             replica = Integer.parseInt(parameter2);
                             System.out.println(
                                     "setting debug with mode " + mode + " on replica " + replica);
