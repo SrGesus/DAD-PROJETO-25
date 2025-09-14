@@ -7,6 +7,8 @@ import didameetings.core.*;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+
 import io.grpc.Server;
 
 public class DidaMeetingsServerState {
@@ -30,6 +32,7 @@ public class DidaMeetingsServerState {
     private int debug_mode;
     private boolean freezed = false;
     private boolean delayed = false;
+    private static final int MAX_DELAY = 5000;
 
     MainLoop main_loop;
     Thread main_loop_worker;
@@ -155,6 +158,21 @@ public class DidaMeetingsServerState {
 
     public synchronized boolean getDelayed() {
         return this.delayed;
+    }
+
+    public void delayBeforeRequest() {
+        try {
+            synchronized (this) {
+                while (getFreezed()) wait();
+            }
+            if (getDelayed()) {
+                int delay = ThreadLocalRandom.current().nextInt(MAX_DELAY);
+                Thread.sleep(delay);
+            }
+        } catch (InterruptedException e) {
+            // This thread should never be interrupted so just dump it
+            e.printStackTrace();
+        }
     }
 
     public synchronized void setServer(Server server) {
