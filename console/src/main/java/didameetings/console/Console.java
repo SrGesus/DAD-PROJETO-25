@@ -12,8 +12,16 @@ public class Console {
     private int ballot_completed = -1;
     private int last_ballot = -1;
 
+    int n_servers;
+    int client_id = 0;
+    int sequence_number = 0;
+    char schedule = 'A';
+    ConfigurationScheduler scheduler = null;
+    DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub[] console_async_stubs;
+
     public synchronized void setBallotCompleted(int ballot) {
-        if (ballot > this.ballot_completed) this.ballot_completed = ballot;
+        if (ballot > this.ballot_completed)
+            this.ballot_completed = ballot;
     }
 
     public synchronized int getBallotCompleted() {
@@ -25,17 +33,171 @@ public class Console {
     }
 
     public synchronized void setLastBallot(int ballot) {
-        if (ballot > this.last_ballot) this.last_ballot = ballot;
+        if (ballot > this.last_ballot)
+            this.last_ballot = ballot;
+    }
+
+    public void debug_usage() {
+        System.out.println("usage: debug mode replica");
+        System.out.println(" modes:");
+        System.out.println("  crash");
+        System.out.println("  freeze");
+        System.out.println("  unfreeze");
+        System.out.println("  slow-mode-on");
+        System.out.println("  slow-mode-off");
+    }
+
+    public void debug(String parameter1, String parameter2) {
+        System.out.println("debug " + parameter1 + " " + parameter2);
+        if ((parameter1 != null) && (parameter2 != null)) {
+            try {
+                int mode = 0;
+                // mode changed to be intuitive
+                switch (parameter1) {
+                    case "crash":
+                        mode = 1;
+                        break;
+                    case "freeze":
+                        mode = 2;
+                        break;
+                    case "unfreeze":
+                        mode = 3;
+                        break;
+                    case "slow-mode-on":
+                        mode = 4;
+                        break;
+                    case "slow-mode-off":
+                        mode = 5;
+                        break;
+                    default:
+                        mode = 0;
+                        break;
+                }
+                int replica = Integer.parseInt(parameter2);
+                if (mode == 0) {
+                    debug_usage();
+                    return;
+                }
+                if (replica >= n_servers) {
+                    System.out.println("ERROR: replica id is too large !!!!");
+                    return;
+                }
+                System.out.println(
+                        "setting debug with mode " + mode + " on replica " + replica);
+
+                sequence_number = sequence_number + 1;
+                int reqid = sequence_number * 100 + client_id;
+
+                DidaMeetingsMaster.SetDebugRequest.Builder setdebug_request = DidaMeetingsMaster.SetDebugRequest
+                        .newBuilder();
+                ArrayList<DidaMeetingsMaster.SetDebugReply> setdebug_responses = new ArrayList<DidaMeetingsMaster.SetDebugReply>();
+
+                GenericResponseCollector<DidaMeetingsMaster.SetDebugReply> setdebug_collector = new GenericResponseCollector<DidaMeetingsMaster.SetDebugReply>(
+                        setdebug_responses, 1);
+                CollectorStreamObserver<DidaMeetingsMaster.SetDebugReply> setdebug_observer = new CollectorStreamObserver<DidaMeetingsMaster.SetDebugReply>(
+                        setdebug_collector);
+                setdebug_request.setReqid(reqid);
+                setdebug_request.setMode(mode);
+                console_async_stubs[replica].setdebug(
+                        setdebug_request.build(), setdebug_observer);
+                setdebug_collector.waitForQuorum(1);
+                if (setdebug_responses.size() >= 1) {
+                    Iterator<DidaMeetingsMaster.SetDebugReply> setdebug_iterator = setdebug_responses.iterator();
+                    DidaMeetingsMaster.SetDebugReply setdebug_reply = setdebug_iterator.next();
+                    System.out.println("reply = " + setdebug_reply.getAck());
+                } else
+                    System.out.println("no reply received");
+            } catch (NumberFormatException e) {
+                debug_usage();
+            }
+        } else {
+            debug_usage();
+        }
+    }
+
+    public void ballot(String parameter1, String parameter2) {
+
+        System.out.println("ballot " + parameter1 + " " + parameter2);
+        if ((parameter1 != null) && (parameter2 != null)) {
+            try {
+
+                int ballot_number = Integer.parseInt(parameter1);
+                if (ballot_number < this.getLastBallot()) {
+
+                    System.out.println(
+                            "usage: ballot must be larger or equal than "
+                                    + last_ballot
+                                    + ".\n");
+                } else {
+                    this.setLastBallot(ballot_number);
+                    int replica = Integer.parseInt(parameter2);
+                    if (replica >= n_servers) {
+                        System.out.println("ERROR: replica id is too large !!!!");
+                        return;
+                    }
+
+                    System.out.println(
+                            "sending ballot "
+                                    + ballot_number
+                                    + " to replica "
+                                    + replica
+                                    + ".\n");
+
+                    sequence_number = sequence_number + 1;
+                    int reqid = sequence_number * 100 + client_id;
+
+                    DidaMeetingsMaster.NewBallotRequest.Builder newballot_request = DidaMeetingsMaster.NewBallotRequest
+                            .newBuilder();
+                    ArrayList<DidaMeetingsMaster.NewBallotReply> newballot_responses = new ArrayList<DidaMeetingsMaster.NewBallotReply>();
+
+                    GenericResponseCollector<DidaMeetingsMaster.NewBallotReply> newballot_collector = new GenericResponseCollector<DidaMeetingsMaster.NewBallotReply>(
+                            newballot_responses, 1);
+                    CollectorStreamObserver<DidaMeetingsMaster.NewBallotReply> newballot_observer = new CollectorStreamObserver<DidaMeetingsMaster.NewBallotReply>(
+                            newballot_collector);
+                    newballot_request.setReqid(reqid);
+                    newballot_request.setNewballot(ballot_number);
+                    newballot_request.setCompletedballot(this.ballot_completed);
+                    console_async_stubs[replica].newballot(newballot_request.build(), newballot_observer);
+
+                    // collect the result in background
+                    new Thread(
+                            new Runnable() {
+                                public void run() {
+                                    newballot_collector.waitForQuorum(1);
+                                    if (newballot_responses.size() >= 1) {
+                                        Iterator<DidaMeetingsMaster.NewBallotReply> newballot_iterator = newballot_responses
+                                                .iterator();
+                                        DidaMeetingsMaster.NewBallotReply newballot_reply = newballot_iterator
+                                                .next();
+                                        int completed = newballot_reply
+                                                .getCompletedballot();
+                                        System.out.println(
+                                                "reply received to new ballot"
+                                                        + " request for ballot = "
+                                                        + ballot_number
+                                                        + " with completed = "
+                                                        + completed);
+                                        setBallotCompleted(completed);
+                                    } else {
+                                        System.out.println(
+                                                "no reply received to new"
+                                                        + " ballot request for"
+                                                        + " ballot = "
+                                                        + ballot_number);
+                                    }
+                                }
+                            })
+                            .start();
+                }
+            } catch (NumberFormatException e) {
+                System.out.println("usage: ballot number replica");
+            }
+        } else {
+            System.out.println("usage: ballot number replica");
+        }
     }
 
     public void main_loop(String[] args) throws Exception {
-        int n_servers = 6;
-        int replica = 0;
-        int mode = 0;
-        int client_id = 0;
-        int sequence_number = 0;
-        char schedule = 'A';
-        ConfigurationScheduler scheduler = null;
 
         System.out.println(DidaMeetingsMaster.class.getSimpleName());
 
@@ -73,8 +235,7 @@ public class Console {
         for (int i = 0; i < n_servers; i++)
             channels[i] = ManagedChannelBuilder.forTarget(targets[i]).usePlaintext().build();
 
-        DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub[] console_async_stubs =
-                new DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub[n_servers];
+        console_async_stubs = new DidaMeetingsMasterServiceGrpc.DidaMeetingsMasterServiceStub[n_servers];
 
         for (int i = 0; i < n_servers; i++) {
             console_async_stubs[i] = DidaMeetingsMasterServiceGrpc.newStub(channels[i]);
@@ -102,181 +263,10 @@ public class Console {
                     System.out.println("\texit");
                     break;
                 case "ballot":
-                    System.out.println("ballot " + parameter1 + " " + parameter2);
-                    if ((parameter1 != null) && (parameter2 != null)) {
-                        int ballot_number = Integer.parseInt(parameter1);
-                        if (ballot_number < this.getLastBallot())
-                            System.out.println(
-                                    "usage: ballot must be larger or equal than "
-                                            + last_ballot
-                                            + ".\n");
-                        else {
-                            this.setLastBallot(ballot_number);
-                            try {
-                                replica = Integer.parseInt(parameter2);
-
-                                System.out.println(
-                                        "sending ballot "
-                                                + ballot_number
-                                                + " to replica "
-                                                + replica
-                                                + ".\n");
-
-                                sequence_number = sequence_number + 1;
-                                int reqid = sequence_number * 100 + client_id;
-
-                                DidaMeetingsMaster.NewBallotRequest.Builder newballot_request =
-                                        DidaMeetingsMaster.NewBallotRequest.newBuilder();
-                                ArrayList<DidaMeetingsMaster.NewBallotReply> newballot_responses =
-                                        new ArrayList<DidaMeetingsMaster.NewBallotReply>();
-                                ;
-                                GenericResponseCollector<DidaMeetingsMaster.NewBallotReply>
-                                        newballot_collector =
-                                                new GenericResponseCollector<
-                                                        DidaMeetingsMaster.NewBallotReply>(
-                                                        newballot_responses, 1);
-                                CollectorStreamObserver<DidaMeetingsMaster.NewBallotReply>
-                                        newballot_observer =
-                                                new CollectorStreamObserver<
-                                                        DidaMeetingsMaster.NewBallotReply>(
-                                                        newballot_collector);
-                                newballot_request.setReqid(reqid);
-                                newballot_request.setNewballot(ballot_number);
-                                newballot_request.setCompletedballot(this.ballot_completed);
-                                console_async_stubs[replica].newballot(
-                                        newballot_request.build(), newballot_observer);
-
-                                // collect the result in background
-                                new Thread(
-                                                new Runnable() {
-                                                    public void run() {
-                                                        newballot_collector.waitForQuorum(1);
-                                                        if (newballot_responses.size() >= 1) {
-                                                            Iterator<
-                                                                            DidaMeetingsMaster
-                                                                                    .NewBallotReply>
-                                                                    newballot_iterator =
-                                                                            newballot_responses
-                                                                                    .iterator();
-                                                            DidaMeetingsMaster.NewBallotReply
-                                                                    newballot_reply =
-                                                                            newballot_iterator
-                                                                                    .next();
-                                                            int completed =
-                                                                    newballot_reply
-                                                                            .getCompletedballot();
-                                                            System.out.println(
-                                                                    "reply received to new ballot"
-                                                                        + " request for ballot = "
-                                                                            + ballot_number
-                                                                            + " with completed = "
-                                                                            + completed);
-                                                            setBallotCompleted(completed);
-                                                        } else
-                                                            System.out.println(
-                                                                    "no reply received to new"
-                                                                            + " ballot request for"
-                                                                            + " ballot = "
-                                                                            + ballot_number);
-                                                    }
-                                                })
-                                        .start();
-                            } catch (NumberFormatException e) {
-                            }
-                        }
-                    } else System.out.println("usage: ballot number replica");
+                    ballot(parameter1, parameter2);
                     break;
                 case "debug":
-                    System.out.println("debug " + parameter1 + " " + parameter2);
-                    if ((parameter1 != null) && (parameter2 != null)) {
-                        try {
-                            // mode changed to be intuitive
-                            switch (parameter1) {
-                                case "crash":
-                                    mode = 1;
-                                    break;
-                                case "freeze":
-                                    mode = 2;
-                                    break;
-                                case "unfreeze":
-                                    mode = 3;
-                                    break;
-                                case "slow-mode-on":
-                                    mode = 4;
-                                    break;
-                                case "slow-mode-off":
-                                    mode = 5;
-                                    break;
-                                default:
-                                    mode = 0;
-                                    break;
-                            }
-                            replica = Integer.parseInt(parameter2);
-                            if (mode == 0) {
-                                System.out.println("usage: debug mode replica");
-                                System.out.println(" modes:");
-                                System.out.println("  crash");
-                                System.out.println("  freeze");
-                                System.out.println("  unfreeze");
-                                System.out.println("  slow-mode-on");
-                                System.out.println("  slow-mode-off");
-                                break;
-                            }
-                            if (replica >= n_servers) {
-                                System.out.println("ERROR: replica id is too large !!!!");
-                                break;
-                            }
-                            System.out.println(
-                                    "setting debug with mode " + mode + " on replica " + replica);
-
-                            sequence_number = sequence_number + 1;
-                            int reqid = sequence_number * 100 + client_id;
-
-                            DidaMeetingsMaster.SetDebugRequest.Builder setdebug_request =
-                                    DidaMeetingsMaster.SetDebugRequest.newBuilder();
-                            ArrayList<DidaMeetingsMaster.SetDebugReply> setdebug_responses =
-                                    new ArrayList<DidaMeetingsMaster.SetDebugReply>();
-                            ;
-                            GenericResponseCollector<DidaMeetingsMaster.SetDebugReply>
-                                    setdebug_collector =
-                                            new GenericResponseCollector<
-                                                    DidaMeetingsMaster.SetDebugReply>(
-                                                    setdebug_responses, 1);
-                            CollectorStreamObserver<DidaMeetingsMaster.SetDebugReply>
-                                    setdebug_observer =
-                                            new CollectorStreamObserver<
-                                                    DidaMeetingsMaster.SetDebugReply>(
-                                                    setdebug_collector);
-                            setdebug_request.setReqid(reqid);
-                            setdebug_request.setMode(mode);
-                            console_async_stubs[replica].setdebug(
-                                    setdebug_request.build(), setdebug_observer);
-                            setdebug_collector.waitForQuorum(1);
-                            if (setdebug_responses.size() >= 1) {
-                                Iterator<DidaMeetingsMaster.SetDebugReply> setdebug_iterator =
-                                        setdebug_responses.iterator();
-                                DidaMeetingsMaster.SetDebugReply setdebug_reply =
-                                        setdebug_iterator.next();
-                                System.out.println("reply = " + setdebug_reply.getAck());
-                            } else System.out.println("no reply received");
-                        } catch (NumberFormatException e) {
-                            System.out.println("usage: debug mode replica");
-                            System.out.println(" modes:");
-                            System.out.println("  crash");
-                            System.out.println("  freeze");
-                            System.out.println("  unfreeze");
-                            System.out.println("  slow-mode-on");
-                            System.out.println("  slow-mode-off");
-                        }
-                    } else {
-                        System.out.println("usage: debug mode replica");
-                        System.out.println(" modes:");
-                        System.out.println("  crash");
-                        System.out.println("  freeze");
-                        System.out.println("  unfreeze");
-                        System.out.println("  slow-mode-on");
-                        System.out.println("  slow-mode-off");
-                    }
+                    debug(parameter1, parameter2);
                     break;
                 case "exit":
                     keep_going = false;
