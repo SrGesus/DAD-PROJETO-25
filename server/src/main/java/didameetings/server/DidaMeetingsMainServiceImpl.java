@@ -4,6 +4,7 @@ package didameetings.server;
 import didameetings.DidaMeetingsMain;
 import didameetings.DidaMeetingsMainServiceGrpc;
 import io.grpc.stub.StreamObserver;
+import java.util.Random;
 
 public class DidaMeetingsMainServiceImpl
         extends DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceImplBase {
@@ -18,6 +19,10 @@ public class DidaMeetingsMainServiceImpl
     public void open(
             DidaMeetingsMain.OpenRequest request,
             StreamObserver<DidaMeetingsMain.OpenReply> responseObserver) {
+
+        // Handle debug mode
+        server_state.delayBeforeRequest();
+
         // for debug purposes
         System.out.println("Receiving open request:" + request);
 
@@ -50,6 +55,10 @@ public class DidaMeetingsMainServiceImpl
     public void add(
             DidaMeetingsMain.AddRequest request,
             StreamObserver<DidaMeetingsMain.AddReply> responseObserver) {
+
+        // Handle debug mode
+        server_state.delayBeforeRequest();
+
         // for debug purposes
         System.out.println("Receiving add request:" + request);
 
@@ -84,6 +93,10 @@ public class DidaMeetingsMainServiceImpl
     public void topic(
             DidaMeetingsMain.TopicRequest request,
             StreamObserver<DidaMeetingsMain.TopicReply> responseObserver) {
+
+        // Handle debug mode
+        server_state.delayBeforeRequest();
+
         // for debug purposes
         System.out.println("Receiving topic request:" + request);
 
@@ -120,6 +133,10 @@ public class DidaMeetingsMainServiceImpl
     public void close(
             DidaMeetingsMain.CloseRequest request,
             StreamObserver<DidaMeetingsMain.CloseReply> responseObserver) {
+
+        // Handle debug mode
+        server_state.delayBeforeRequest();
+
         // for debug purposes
         System.out.println("Receiving close request:" + request);
 
@@ -153,6 +170,10 @@ public class DidaMeetingsMainServiceImpl
     public void dump(
             DidaMeetingsMain.DumpRequest request,
             StreamObserver<DidaMeetingsMain.DumpReply> responseObserver) {
+
+        // Handle debug mode
+        server_state.delayBeforeRequest();
+
         // for debug purposes
         System.out.println("Receiving dump request:" + request);
 

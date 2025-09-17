@@ -7,6 +7,9 @@ import didameetings.core.*;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+
+import io.grpc.Server;
 
 public class DidaMeetingsServerState {
     int max_participants;
@@ -22,10 +25,14 @@ public class DidaMeetingsServerState {
     String[] targets;
     ManagedChannel[] channels;
     DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub[] async_stubs;
+    Server server;
 
     private int current_ballot;
     private int completed_ballot;
     private int debug_mode;
+    private boolean freezed = false;
+    private boolean delayed = false;
+    private static final int MAX_DELAY = 5000;
 
     MainLoop main_loop;
     Thread main_loop_worker;
@@ -126,5 +133,49 @@ public class DidaMeetingsServerState {
 
     public synchronized void setDebugMode(int mode) {
         this.debug_mode = mode;
+        switch (mode) {
+            case 2:
+                this.freezed = true;
+                break;
+            case 3:
+                this.freezed = false;
+                break;
+            case 4:
+                this.delayed = true;
+                break;
+            case 5:
+                this.delayed = false;
+                break;
+            default:
+                // No action for other modes
+                break;
+        }
+    }
+
+    public synchronized boolean getFreezed() {
+        return this.freezed;
+    }
+
+    public synchronized boolean getDelayed() {
+        return this.delayed;
+    }
+
+    public void delayBeforeRequest() {
+        try {
+            synchronized (this) {
+                while (getFreezed()) wait();
+            }
+            if (getDelayed()) {
+                int delay = ThreadLocalRandom.current().nextInt(MAX_DELAY);
+                Thread.sleep(delay);
+            }
+        } catch (InterruptedException e) {
+            // This thread should never be interrupted so just dump it
+            e.printStackTrace();
+        }
+    }
+
+    public synchronized void setServer(Server server) {
+        this.server = server;
     }
 }

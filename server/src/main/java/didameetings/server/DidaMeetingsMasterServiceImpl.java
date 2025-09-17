@@ -77,5 +77,10 @@ public class DidaMeetingsMasterServiceImpl
         DidaMeetingsMaster.SetDebugReply response = response_builder.build();
         responseObserver.onNext(response);
         responseObserver.onCompleted();
+        // Debug 1 crash server
+        if (server_state.getDebugMode() == 1) {
+            System.err.println("Crash triggered");
+            server_state.server.shutdownNow();
+        }
     }
 }

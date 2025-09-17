@@ -20,6 +20,8 @@ public class DidaMeetingsPaxosServiceImpl
     public void phaseone(
             DidaMeetingsPaxos.PhaseOneRequest request,
             StreamObserver<DidaMeetingsPaxos.PhaseOneReply> responseObserver) {
+
+        server_state.delayBeforeRequest();
         // System.out.println("Receive phase1 request: \n" + request);
 
         int instance = request.getInstance();
@@ -63,6 +65,8 @@ public class DidaMeetingsPaxosServiceImpl
     public void phasetwo(
             DidaMeetingsPaxos.PhaseTwoRequest request,
             StreamObserver<DidaMeetingsPaxos.PhaseTwoReply> responseObserver) {
+        
+        server_state.delayBeforeRequest();
         // System.out.println ("Receive phase two request: \n" + request);
 
         int instance = request.getInstance();
@@ -143,6 +147,8 @@ public class DidaMeetingsPaxosServiceImpl
     public void learn(
             DidaMeetingsPaxos.LearnRequest request,
             StreamObserver<DidaMeetingsPaxos.LearnReply> responseObserver) {
+        
+        server_state.delayBeforeRequest();
         // System.out.println("Receive learn request: \n" + request);
 
         int instance = request.getInstance();
