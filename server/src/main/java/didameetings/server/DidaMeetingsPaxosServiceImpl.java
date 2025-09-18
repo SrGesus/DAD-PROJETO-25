@@ -28,7 +28,7 @@ public class DidaMeetingsPaxosServiceImpl
         int ballot = request.getRequestballot(); // read ballot
         PaxosInstance entry = this.server_state.paxos_log.testAndSetEntry(instance, ballot);
 
-        // in case the current request is bigger or equal to the node's write ballot
+        // in case the current request's ballot is bigger or equal to the node's write ballot
         boolean accepted = false;
         if (ballot >= this.server_state.getCurrentBallot()) {
             accepted = true;
