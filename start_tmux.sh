@@ -32,7 +32,7 @@ for arg in "$@"; do
 done
 
 # Parse options
-while getopts "p:c:s:dh" opt; do
+while getopts "p:c:s:n:dh" opt; do
     case "$opt" in
         p)
             port="$OPTARG"
@@ -42,6 +42,9 @@ while getopts "p:c:s:dh" opt; do
             ;;
         s)
             schedule="$OPTARG"
+            ;;
+        n)
+            client_count="$OPTARG"
             ;;
         d)
             debug=true
@@ -79,9 +82,11 @@ done
 
 ADDITIONAL_CLIENTS=()
 
-for i in $(seq $(( client_count - 1 ))); do
-    ADDITIONAL_CLIENTS+=("split-window" "mvn exec:java -pl app -Dexec.args='$(( $i + 1)) localhost $port $schedule'" ";")
-done
+if [ "$client_count" -gt 1 ]; then
+    for i in $(seq 2 "$client_count"); do
+        ADDITIONAL_CLIENTS+=("split-window" "mvn exec:java -pl app -Dexec.args='$i localhost $port $schedule'" ";")
+    done
+fi
 
 ADDITIONAL_CONSOLE=()
 if $debug; then
