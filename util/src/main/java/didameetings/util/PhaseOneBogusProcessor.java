@@ -58,7 +58,8 @@ public class PhaseOneBogusProcessor
             this.accepted = false;
             // update the ballot number we are in, since we got an unack
             // this node has to know it will not be the leader anymore
-            this.high_ballot = reply.getMaxballot();
+            this.maxballot = Math.max(reply.getMaxballot(), maxballot);
+            return true; // DONE & ABORT
         }
 
         // track the value from the biggest ballot
