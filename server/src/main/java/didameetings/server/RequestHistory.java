@@ -13,7 +13,7 @@ public class RequestHistory {
     }
 
     public synchronized RequestRecord getIfPending(int requestid) {
-        Integer id = new Integer(requestid);
+        Integer id = requestid;
         return this.pending.get(id);
     }
 
@@ -24,13 +24,13 @@ public class RequestHistory {
     }
 
     public synchronized RequestRecord getIfProcessed(int requestid) {
-        Integer id = new Integer(requestid);
+        Integer id = requestid;
         return this.processed.get(id);
     }
 
     public synchronized RequestRecord getIfExists(int requestid) {
         RequestRecord record;
-        Integer id = new Integer(requestid);
+        Integer id = requestid;
 
         record = this.pending.get(id);
         if (record == null) record = this.processed.get(id);
@@ -38,13 +38,13 @@ public class RequestHistory {
     }
 
     public synchronized void addToPending(int requestid, RequestRecord record) {
-        Integer id = new Integer(requestid);
+        Integer id = requestid;
 
         this.pending.put(id, record);
     }
 
     public synchronized RequestRecord moveToProcessed(int requestid) {
-        Integer id = new Integer(requestid);
+        Integer id = requestid;
         RequestRecord record = this.pending.remove(id);
         this.processed.put(id, record);
         return record;

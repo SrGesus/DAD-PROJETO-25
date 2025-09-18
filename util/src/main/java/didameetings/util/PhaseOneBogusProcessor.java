@@ -6,23 +6,24 @@ import java.util.ArrayList;
 
 public class PhaseOneBogusProcessor
         extends GenericResponseProcessor<DidaMeetingsPaxos.PhaseOneReply> {
-    private ConfigurationScheduler scheduler;
-    private boolean accepted;
-    private int value;
-    private int valballot;
-    private int maxballot;
+    private boolean accepted = true;
+    private int promise_replies = 0;
+
+    private int value = -1;
+    private int valballot = -1; // write ballot
+    private int maxballot = -1;
+
     private int low_ballot;
     private int high_ballot;
+
+    private ConfigurationScheduler scheduler;
 
     public PhaseOneBogusProcessor(ConfigurationScheduler s, int l, int h) {
         // System.out.println("Phase 1 processor constructor with low_ballot =" + l + " high_ballot
         // = " + h);
-        this.accepted = true;
-        this.value = -1;
-        this.valballot = -1;
-        this.maxballot = -1;
         this.low_ballot = l;
         this.high_ballot = h;
+
         this.scheduler = s;
     }
 
@@ -43,11 +44,32 @@ public class PhaseOneBogusProcessor
     }
 
     public synchronized boolean onNext(
-            ArrayList<DidaMeetingsPaxos.PhaseOneReply> all_responses,
-            DidaMeetingsPaxos.PhaseOneReply last_response) {
-        this.maxballot = last_response.getMaxballot();
-        this.value = last_response.getValue();
-        this.valballot = last_response.getValballot();
-        return true;
+            ArrayList<DidaMeetingsPaxos.PhaseOneReply> replies,
+            DidaMeetingsPaxos.PhaseOneReply reply) {
+
+        //refuse to proceed when read is unacked
+        //refuse to proceed when there is a bigger read ballot when compared to my current ballot number
+
+        // using replies.size() instead might also work
+        this.promise_replies++;
+
+        // in case of an unack
+        if (!reply.getAccepted()) {
+            this.accepted = false;
+            // update the ballot number we are in, since we got an unack
+            // this node has to know it will not be the leader anymore
+            this.high_ballot = reply.getMaxballot();
+        }
+
+        // track the value from the biggest ballot
+        if (reply.getValballot() > this.valballot) {
+            this.valballot = reply.getValballot();
+            this.value = reply.getValue();
+        }
+
+        this.maxballot = reply.getMaxballot();
+
+        // stop once we get a majority of responses
+        return promise_replies <= scheduler.quorum(high_ballot);
     }
 }

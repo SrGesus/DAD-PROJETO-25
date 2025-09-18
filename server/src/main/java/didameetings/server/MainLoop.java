@@ -43,14 +43,10 @@ public class MainLoop implements Runnable {
 
         PaxosInstance next_entry = this.server_state.paxos_log.testAndSetEntry(entry_number);
 
-        while (next_entry.decided == false) {
+        while (!next_entry.decided) {
             RequestRecord request_record = this.server_state.req_history.getFirstPending();
             int ballot = this.server_state.getCurrentBallot();
             int completed_ballot = this.server_state.getCompletedBallot();
-
-            List<Integer> acceptors = this.server_state.scheduler.acceptors(ballot);
-            int quorum = this.server_state.scheduler.quorum(ballot);
-            int n_acceptors = acceptors.size();
 
             if ((ballot > -1)
                     && (request_record != null)
@@ -83,6 +79,9 @@ public class MainLoop implements Runnable {
                         new PhaseOneBogusProcessor(
                                 this.server_state.scheduler, low_ballot, high_ballot);
 
+                List<Integer> acceptors = this.server_state.scheduler.acceptors(ballot);
+                int n_acceptors = acceptors.size();
+
                 ArrayList<DidaMeetingsPaxos.PhaseOneReply> phase_one_responses =
                         new ArrayList<DidaMeetingsPaxos.PhaseOneReply>();
                 GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply> phase_one_collector =
@@ -98,13 +97,17 @@ public class MainLoop implements Runnable {
                 }
 
                 phase_one_collector.waitUntilDone();
-                if (phase_one_processor.getAccepted() == false) {
+                if (!phase_one_processor.getAccepted()) {
                     ballot_aborted = true;
                     int maxballot = phase_one_processor.getMaxballot();
-                    if (maxballot > this.server_state.getCurrentBallot())
+
+                    // isn't the ballot being superior to the current one always true on an unack???
+                    if (maxballot > this.server_state.getCurrentBallot()) {
                         this.server_state.setCurrentBallot(maxballot);
-                } else if (phase_one_processor.getValballot() > -1)
+                    }
+                } else if (phase_one_processor.getValballot() > -1) {
                     phase_two_value = phase_one_processor.getValue();
+                }
 
                 System.out.println(
                         "Paxos phase 1 ended with aborted = "
@@ -115,7 +118,7 @@ public class MainLoop implements Runnable {
                                 + phase_two_value);
 
                 // Paxos Phase Two
-                if (ballot_aborted == false) {
+                if (!ballot_aborted) {
                     System.out.println("Going to run paxos phase 2");
 
                     // send phase2
@@ -125,6 +128,7 @@ public class MainLoop implements Runnable {
                     phase_two_request.setRequestballot(ballot);
                     phase_two_request.setValue(phase_two_value);
 
+                    int quorum = this.server_state.scheduler.quorum(ballot);
                     PhaseTwoResponseProcessor phase_two_processor =
                             new PhaseTwoResponseProcessor(quorum);
 
@@ -197,34 +201,32 @@ public class MainLoop implements Runnable {
         DidaMeetingsCommand command = request_record.getRequest();
         boolean result = false;
 
-        DidaMeetingsAction action = command.getAction();
+        DidaMeetingsAction action = command.action();
 
         // System.out.println("Action  = " + action);
         switch (action) {
             case DidaMeetingsAction.OPEN:
                 System.out.println(
                         "It is an open request with id = "
-                                + command.getMeetingId()
+                                + command.meetingId()
                                 + " and max = "
                                 + this.server_state.max_participants);
                 result =
                         this.server_state.meeting_manager.open(
-                                command.getMeetingId(), this.server_state.max_participants);
+                                command.meetingId(), this.server_state.max_participants);
                 break;
             case DidaMeetingsAction.ADD:
                 result =
                         this.server_state.meeting_manager.addAndClose(
-                                command.getMeetingId(), command.getParticipantId());
+                                command.meetingId(), command.participantId());
                 break;
             case DidaMeetingsAction.TOPIC:
                 result =
                         this.server_state.meeting_manager.setTopic(
-                                command.getMeetingId(),
-                                command.getParticipantId(),
-                                command.getTopicId());
+                                command.meetingId(), command.participantId(), command.topicId());
                 break;
             case DidaMeetingsAction.CLOSE:
-                result = this.server_state.meeting_manager.close(command.getMeetingId());
+                result = this.server_state.meeting_manager.close(command.meetingId());
                 break;
             case DidaMeetingsAction.DUMP:
                 this.server_state.meeting_manager.dump();

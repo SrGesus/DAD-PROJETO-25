@@ -25,22 +25,19 @@ public class DidaMeetingsPaxosServiceImpl
         // System.out.println("Receive phase1 request: \n" + request);
 
         int instance = request.getInstance();
-        int ballot = request.getRequestballot();
+        int ballot = request.getRequestballot(); // read ballot
         PaxosInstance entry = this.server_state.paxos_log.testAndSetEntry(instance, ballot);
-        boolean accepted = false;
-        int value = entry.command_id;
-        int valballot = entry.write_ballot;
 
+        // in case the current request is bigger or equal to the node's write ballot
+        boolean accepted = false;
         if (ballot >= this.server_state.getCurrentBallot()) {
             accepted = true;
             this.server_state.setCurrentBallot(ballot);
             entry.read_ballot = ballot;
         }
 
-        int maxballot = this.server_state.getCurrentBallot();
-
         // System.out.println("Instance = " + instance + " ballot = " + ballot + " current_ballot =
-        // " + this.server_state.getCurrentBallot() + " val = " + value + " valballot = " +
+        // " + this.server_state.getCurrentBallot() + " val = " + entry.command_id + " entry.write_ballot = " +
         // valballot + " maxballot = " + maxballot + " accepted = " + accepted);
 
         DidaMeetingsPaxos.PhaseOneReply.Builder response_builder =
@@ -49,12 +46,11 @@ public class DidaMeetingsPaxosServiceImpl
         response_builder.setServerid(this.server_state.my_id);
         response_builder.setRequestballot(ballot);
         response_builder.setAccepted(accepted);
-        response_builder.setValue(value);
-        response_builder.setValballot(valballot);
-        response_builder.setMaxballot(maxballot);
+        response_builder.setValue(entry.command_id);
+        response_builder.setValballot(entry.write_ballot);
+        response_builder.setMaxballot(this.server_state.getCurrentBallot());
 
         DidaMeetingsPaxos.PhaseOneReply response = response_builder.build();
-
         // System.out.println("Sending phase1 response: " + response);
 
         responseObserver.onNext(response);
