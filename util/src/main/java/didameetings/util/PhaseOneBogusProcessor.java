@@ -55,11 +55,11 @@ public class PhaseOneBogusProcessor
 
         // in case of an unack
         if (!reply.getAccepted()) {
-            this.accepted = false;
             // update the ballot number we are in, since we got an unack
             // this node has to know it will not be the leader anymore
+            this.accepted = false;
             this.maxballot = Math.max(reply.getMaxballot(), maxballot);
-            return true; // DONE & ABORT
+            return true; // MARK AS DONE & ABORT
         }
 
         // track the value from the biggest ballot
@@ -68,9 +68,7 @@ public class PhaseOneBogusProcessor
             this.value = reply.getValue();
         }
 
-        this.maxballot = reply.getMaxballot();
-
-        // stop once we get a majority of responses
-        return promise_replies <= scheduler.quorum(high_ballot);
+        // mark as done once we get a majority of responses
+        return promise_replies >= scheduler.quorum(high_ballot);
     }
 }

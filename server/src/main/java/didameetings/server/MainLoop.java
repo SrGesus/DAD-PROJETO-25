@@ -101,10 +101,7 @@ public class MainLoop implements Runnable {
                     ballot_aborted = true;
                     int maxballot = phase_one_processor.getMaxballot();
 
-                    // isn't the ballot being superior to the current one always true on an unack???
-                    if (maxballot > this.server_state.getCurrentBallot()) {
-                        this.server_state.setCurrentBallot(maxballot);
-                    }
+                    this.server_state.setCurrentBallot(maxballot);
                 } else if (phase_one_processor.getValballot() > -1) {
                     phase_two_value = phase_one_processor.getValue();
                 }

@@ -148,8 +148,9 @@ public class DidaMeetingsServerState {
                 break;
             default:
                 // No action for other modes
-                break;
+                return;
         }
+        notifyAll(); // Notify others of debug mode change
     }
 
     public synchronized boolean getFreezed() {
