@@ -1,12 +1,13 @@
 package didameetings.util;
 
-import didameetings.DidaMeetingsPaxos;
-import didameetings.configs.ConfigurationScheduler;
 import java.util.ArrayList;
 
-public class PhaseOneBogusProcessor
+import didameetings.DidaMeetingsPaxos;
+import didameetings.configs.ConfigurationScheduler;
+
+public class PhaseOneResponseProcessor
         extends GenericResponseProcessor<DidaMeetingsPaxos.PhaseOneReply> {
-    private boolean accepted = true;
+    private boolean accepted = false;
     private int promise_replies = 0;
 
     private int value = -1;
@@ -18,7 +19,7 @@ public class PhaseOneBogusProcessor
 
     private ConfigurationScheduler scheduler;
 
-    public PhaseOneBogusProcessor(ConfigurationScheduler s, int l, int h) {
+    public PhaseOneResponseProcessor(ConfigurationScheduler s, int l, int h) {
         // System.out.println("Phase 1 processor constructor with low_ballot =" + l + " high_ballot
         // = " + h);
         this.low_ballot = l;
@@ -52,6 +53,8 @@ public class PhaseOneBogusProcessor
 
         // using replies.size() instead might also work
         this.promise_replies++;
+        System.out.println("Phase 1 reply: " + reply);
+        System.out.println("Phase 1 promise replies: " + promise_replies);
 
         // in case of an unack
         if (!reply.getAccepted()) {
@@ -67,6 +70,11 @@ public class PhaseOneBogusProcessor
             this.valballot = reply.getValballot();
             this.value = reply.getValue();
         }
+
+        // check if we have enough ack promise replies
+        if(promise_replies >= scheduler.quorum(high_ballot))
+            this.accepted = true;
+
 
         // mark as done once we get a majority of responses
         return promise_replies >= scheduler.quorum(high_ballot);

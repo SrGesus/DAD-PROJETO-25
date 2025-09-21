@@ -4,8 +4,7 @@ import didameetings.DidaMeetingsPaxos;
 import didameetings.DidaMeetingsPaxosServiceGrpc;
 import didameetings.util.CollectorStreamObserver;
 import didameetings.util.GenericResponseCollector;
-import didameetings.util.PhaseOneBogusProcessor;
-// import didameetings.util.PhaseOneResponseProcessor;
+import didameetings.util.PhaseOneResponseProcessor;
 import didameetings.util.PhaseTwoResponseProcessor;
 import io.grpc.ManagedChannel;
 import java.util.*;
@@ -68,16 +67,13 @@ public class MainLoop implements Runnable {
 
                 DidaMeetingsPaxos.PhaseOneRequest phase_one_request =
                         phase_one_request_builder.build();
-                System.out.println("Going to send phase 1" + phase_one_request);
+                System.out.println("Going to send phase 1 " + phase_one_request);
 
                 int low_ballot = Math.max(completed_ballot, 0);
                 int high_ballot = ballot;
 
-                // PhaseOneResponseProcessor phase_one_processor = new
-                // PhaseOneResponseProcessor(this.server_state.scheduler, low_ballot, high_ballot);
-                PhaseOneBogusProcessor phase_one_processor =
-                        new PhaseOneBogusProcessor(
-                                this.server_state.scheduler, low_ballot, high_ballot);
+                PhaseOneResponseProcessor phase_one_processor = new
+                        PhaseOneResponseProcessor(this.server_state.scheduler, low_ballot, high_ballot);
 
                 List<Integer> acceptors = this.server_state.scheduler.acceptors(ballot);
                 int n_acceptors = acceptors.size();
