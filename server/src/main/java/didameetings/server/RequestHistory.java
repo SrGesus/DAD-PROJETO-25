@@ -58,10 +58,7 @@ public class RequestHistory {
     }
 
     public synchronized boolean idProcessed(int requestid) {
-        RequestRecord record;
-        Integer id = requestid;
 
-        record = this.processed.get(id);
-        return record != null;
+        return this.processed.get(requestid) != null;
     }
 }
