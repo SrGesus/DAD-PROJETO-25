@@ -54,7 +54,7 @@ public class MainLoop implements Runnable {
         }
     }
 
-    public void potato(int entry_number) {
+    public void leaderProcess(int entry_number) {
         PaxosInstance next_entry = this.server_state.paxos_log.testAndSetEntry(entry_number);
 
         RequestRecord request_record = this.server_state.req_history.getFirstPending();
@@ -220,7 +220,7 @@ public class MainLoop implements Runnable {
             try {
                 wait();
             } catch (InterruptedException e) {
-                // TODO: handle exception
+                e.printStackTrace();
             }
         }
 
