@@ -197,9 +197,11 @@ public class MainLoop implements Runnable {
                 System.out.println("Entry not decided: waiting");
                 this.has_work = false;
                 while (this.has_work == false) {
-                    try {
-                        wait();
-                    } catch (InterruptedException e) {
+                    synchronized (this) {
+                        try {
+                            wait();
+                        } catch (InterruptedException e) {
+                        }
                     }
                 }
             }
@@ -212,12 +214,16 @@ public class MainLoop implements Runnable {
                         + next_entry.command_id);
         RequestRecord request_record =
                 this.server_state.req_history.getIfPending(next_entry.command_id);
+        int previous_commandid = 0;
+        if (entry_number!= 0)  previous_commandid = this.server_state.paxos_log.getEntry(entry_number-1).command_id;
         // if I receive the paxos decision before the request
-        while (request_record == null) {
+        while (request_record == null || (entry_number != 0 && !this.server_state.req_history.idProcessed(previous_commandid))) {
             System.out.println("Record not available!");
-            try {
-                wait();
-            } catch (InterruptedException e) {
+            synchronized (this) {
+                try {
+                    wait();
+                } catch (InterruptedException e) {
+                }
             }
             request_record = this.server_state.req_history.getIfPending(next_entry.command_id);
         }
