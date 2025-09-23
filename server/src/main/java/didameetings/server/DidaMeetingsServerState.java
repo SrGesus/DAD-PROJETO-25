@@ -1,14 +1,13 @@
 package didameetings.server;
 
-import didameetings.DidaMeetingsPaxosServiceGrpc;
-import didameetings.configs.*;
-import didameetings.configs.ConfigurationScheduler;
-import didameetings.core.*;
-import io.grpc.ManagedChannel;
-import io.grpc.ManagedChannelBuilder;
-import java.util.*;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
+import didameetings.DidaMeetingsPaxosServiceGrpc;
+import didameetings.configs.ConfigurationScheduler;
+import didameetings.core.MeetingManager;
+import io.grpc.ManagedChannel;
+import io.grpc.ManagedChannelBuilder;
 import io.grpc.Server;
 
 public class DidaMeetingsServerState {
@@ -32,6 +31,7 @@ public class DidaMeetingsServerState {
     private int debug_mode;
     private boolean freezed = false;
     private boolean delayed = false;
+    private boolean leader_stable = true;
     private static final int MAX_DELAY = 5000;
 
     MainLoop main_loop;
@@ -89,6 +89,7 @@ public class DidaMeetingsServerState {
         return this.completed_ballot;
     }
 
+
     public int findMaxDecidedBallot() {
         int ballot = -1;
         int length = this.paxos_log.length();
@@ -101,6 +102,21 @@ public class DidaMeetingsServerState {
         }
         return ballot;
     }
+
+    // Returns the highest instance number that is decided
+    public int findMaxDecidedInstance() {
+        int instance = -1;
+        int length = this.paxos_log.length();
+
+        for (int i = 0; i < length; i++) {
+            PaxosInstance entry = this.paxos_log.getEntry(i);
+            if (entry == null) return instance;
+            if (!entry.decided) return instance;
+            else instance = i;
+        }
+        return instance + 1; // return the next instance to be decided
+    }
+
 
     public synchronized void updateCompletedBallot(int ballot) {
         // WARNING: THIS ONLY WORKS FOR CONFIGURATIONS WHERE THERE IS NO NEED FOR
@@ -179,4 +195,12 @@ public class DidaMeetingsServerState {
     public synchronized void setServer(Server server) {
         this.server = server;
     }
+
+    public synchronized boolean isLeaderStable() {
+        return this.leader_stable;
+    }
+
+    public synchronized void setLeaderStable(boolean stable) {
+        this.leader_stable = stable;
+    }   
 }

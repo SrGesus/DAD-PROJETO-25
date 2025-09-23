@@ -8,6 +8,7 @@ import didameetings.util.PhaseOneResponseProcessor;
 import didameetings.util.PhaseTwoResponseProcessor;
 import io.grpc.ManagedChannel;
 import java.util.*;
+import java.util.concurrent.*;
 
 public class MainLoop implements Runnable {
     DidaMeetingsServerState server_state;
@@ -19,26 +20,46 @@ public class MainLoop implements Runnable {
     private String[] targets;
     private ManagedChannel[] channels;
     private DidaMeetingsPaxosServiceGrpc.DidaMeetingsPaxosServiceStub[] async_stubs;
+    private int new_run;
 
     public MainLoop(DidaMeetingsServerState state) {
         this.server_state = state;
         this.has_work = false;
         this.next_log_entry = -1;
+        this.new_run = 0;
     }
 
     public void run() {
+        ExecutorService executor = Executors.newFixedThreadPool(4);
         while (true) {
-            this.next_log_entry++;
-            this.processEntry(this.next_log_entry);
+            synchronized (this) {
+                while (this.new_run < 1) {
+                    try {
+                        wait();
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                }
+                this.next_log_entry++;
+                System.out.println("Waking up to process log entry " + this.next_log_entry);
+                this.new_run--;
+            }
+            executor.submit(() -> this.processEntry(this.next_log_entry));
         }
+    }
+
+    public synchronized void wakeup_newcommand() {
+        this.has_work = true;
+        this.new_run++;
+        notifyAll();
     }
 
     public synchronized void wakeup() {
         this.has_work = true;
-        notify();
+        notifyAll();
     }
 
-    public synchronized void processEntry(int entry_number) {
+    public void processEntry(int entry_number) {
 
         PaxosInstance next_entry = this.server_state.paxos_log.testAndSetEntry(entry_number);
 
@@ -46,6 +67,14 @@ public class MainLoop implements Runnable {
             RequestRecord request_record = this.server_state.req_history.getFirstPending();
             int ballot = this.server_state.getCurrentBallot();
             int completed_ballot = this.server_state.getCompletedBallot();
+
+            System.out.println(
+                    "Processing log entry with number "
+                            + entry_number
+                            + " with current ballot = "
+                            + ballot
+                            + " and completed ballot = "
+                            + completed_ballot);
 
             if ((ballot > -1)
                     && (request_record != null)

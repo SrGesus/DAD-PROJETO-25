@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
 # Default vars
-port=15000
+port=16000
 capacity=10
-client_count=1
+client_count=2
 schedule=A
 debug=false
 
