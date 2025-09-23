@@ -32,6 +32,8 @@ public class DidaMeetingsServerState {
     private boolean freezed = false;
     private boolean delayed = false;
     private boolean leader_stable = true;
+    private int first_clean_instance = -1;
+    private int last_clean_instance = -1;
     private static final int MAX_DELAY = 5000;
 
     MainLoop main_loop;
@@ -106,15 +108,18 @@ public class DidaMeetingsServerState {
     // Returns the highest instance number that is decided
     public int findMaxDecidedInstance() {
         int instance = -1;
-        int length = this.paxos_log.length();
-
-        for (int i = 0; i < length; i++) {
-            PaxosInstance entry = this.paxos_log.getEntry(i);
-            if (entry == null) return instance;
-            if (!entry.decided) return instance;
-            else instance = i;
+        int i = 0;
+        PaxosInstance entry = this.paxos_log.getEntry(i);
+        while (entry != null && entry.decided) {
+            i ++;
+            instance ++;
+            entry = this.paxos_log.getEntry(i);
         }
-        return instance + 1; // return the next instance to be decided
+        return instance;
+    }
+
+    public int findMaxKnownInstance() {
+        return this.paxos_log.getMaxStarted();
     }
 
 
@@ -203,4 +208,20 @@ public class DidaMeetingsServerState {
     public synchronized void setLeaderStable(boolean stable) {
         this.leader_stable = stable;
     }   
+
+    public synchronized void setFirstClean(int first) {
+        this.first_clean_instance = first;
+    }
+
+    public synchronized void setLastClean(int last) {
+        this.last_clean_instance = last;
+    }
+
+    public synchronized int getFirstClean() {
+        return this.first_clean_instance;
+    }
+
+    public synchronized int getLastClean() {
+        return this.last_clean_instance;
+    }
 }

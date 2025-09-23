@@ -36,6 +36,10 @@ public class DidaMeetingsMasterServiceImpl
 
         if (new_ballot > this.server_state.getCurrentBallot()) {
             this.server_state.setCurrentBallot(new_ballot);
+            
+            // set the cleanup interval
+            this.server_state.setFirstClean(this.server_state.findMaxDecidedInstance());
+            this.server_state.setLastClean(this.server_state.findMaxKnownInstance());
 
             this.server_state.main_loop.wakeup();
 

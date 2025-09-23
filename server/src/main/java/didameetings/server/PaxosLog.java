@@ -3,6 +3,7 @@ package didameetings.server;
 import java.util.Hashtable;
 
 public class PaxosLog {
+    private int max_started = -1;
     private Hashtable<Integer, PaxosInstance> log;
 
     public PaxosLog() {
@@ -23,6 +24,7 @@ public class PaxosLog {
         if (entry == null) {
             entry = new PaxosInstance(position);
             this.log.put(position, entry);
+            if (position > max_started) max_started = position;
         }
         return entry;
     }
@@ -33,7 +35,12 @@ public class PaxosLog {
         if (entry == null) {
             entry = new PaxosInstance(position, ballot);
             this.log.put(position, entry);
+            if (position > max_started) max_started = position;
         }
         return entry;
+    }
+
+    public synchronized int getMaxStarted() {
+        return max_started;
     }
 }

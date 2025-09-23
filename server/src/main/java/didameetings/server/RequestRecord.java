@@ -5,6 +5,7 @@ public class RequestRecord {
     private DidaMeetingsCommand request;
     private boolean response_available;
     private boolean response_value;
+    private boolean picked;
 
     public RequestRecord(int id) {
         this.requestid = id;
@@ -51,5 +52,13 @@ public class RequestRecord {
             }
         }
         return this.response_value;
+    }
+
+    public synchronized void setPicked(boolean pick) {
+        this.picked = pick;
+    }
+
+    public synchronized boolean getPicked() {
+        return this.picked;
     }
 }
