@@ -19,8 +19,15 @@ public class RequestHistory {
 
     public synchronized RequestRecord getFirstPending() {
         Enumeration<Integer> pendingids = this.pending.keys();
-        if (pendingids.hasMoreElements()) return this.pending.get(pendingids.nextElement());
-        else return null;
+
+        while (pendingids.hasMoreElements()) {
+            RequestRecord next = this.pending.get(pendingids.nextElement());
+            if (!next.getPicked()) {
+                next.setPicked(true);
+                return next;
+            }
+        }
+        return null;
     }
 
     public synchronized RequestRecord getIfProcessed(int requestid) {
