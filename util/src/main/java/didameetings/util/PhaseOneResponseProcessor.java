@@ -1,5 +1,6 @@
 package didameetings.util;
 
+import java.util.Hashtable;
 import java.util.ArrayList;
 
 import didameetings.DidaMeetingsPaxos;
@@ -10,8 +11,9 @@ public class PhaseOneResponseProcessor
     private boolean accepted = false;
     private int promise_replies = 0;
 
-    private int value = -1;
-    private int valballot = -1; // write ballot
+    private Hashtable<Integer, Integer> values;
+    private Hashtable<Integer, Integer> valballots;
+
     private int maxballot = -1;
 
     private int low_ballot;
@@ -32,12 +34,12 @@ public class PhaseOneResponseProcessor
         return this.accepted;
     }
 
-    public int getValue() {
-        return this.value;
+    public Hashtable<Integer, Integer> getValues() {
+        return this.values;
     }
 
-    public int getValballot() {
-        return this.valballot;
+    public Hashtable<Integer, Integer> getValballots() {
+        return this.valballots;
     }
 
     public int getMaxballot() {
@@ -65,18 +67,28 @@ public class PhaseOneResponseProcessor
             return true; // MARK AS DONE & ABORT
         }
 
-        // track the value from the biggest ballot
-        if (reply.getValballot() > this.valballot) {
-            this.valballot = reply.getValballot();
-            this.value = reply.getValue();
-        }
+        reply.getInstancesList().forEach(
+            (instance) -> {
+                if (this.values.containsKey(instance.getInstance())) {
+                    if (this.valballots.get(instance.getInstance()) > instance.getValballot()) {
+                        this.values.put(instance.getInstance(), instance.getValue());
+                        this.valballots.put(instance.getInstance(), instance.getValballot());
+                    }
+                } else {
+                    // New stuff
+                    this.values.put(instance.getInstance(), instance.getValue());
+                    this.valballots.put(instance.getInstance(), instance.getValballot());
+                }
+            }
+        );
+
+        boolean hasQuorum = promise_replies >= scheduler.quorum(high_ballot);
 
         // check if we have enough ack promise replies
-        if(promise_replies >= scheduler.quorum(high_ballot))
+        if(hasQuorum)
             this.accepted = true;
 
-
         // mark as done once we get a majority of responses
-        return promise_replies >= scheduler.quorum(high_ballot);
+        return hasQuorum;
     }
 }

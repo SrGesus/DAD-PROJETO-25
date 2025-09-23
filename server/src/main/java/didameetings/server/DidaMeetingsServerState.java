@@ -84,7 +84,10 @@ public class DidaMeetingsServerState {
     }
 
     public synchronized void setCurrentBallot(int ballot) {
-        if (ballot > this.current_ballot) this.current_ballot = ballot;
+        if (ballot > this.current_ballot) {
+            this.current_ballot = ballot;
+            this.setLeaderStable(false);
+        }
     }
 
     public synchronized int getCompletedBallot() {
@@ -207,7 +210,7 @@ public class DidaMeetingsServerState {
 
     public synchronized void setLeaderStable(boolean stable) {
         this.leader_stable = stable;
-    }   
+    }
 
     public synchronized void setFirstClean(int first) {
         this.first_clean_instance = first;

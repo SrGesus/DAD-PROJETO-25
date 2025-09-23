@@ -28,7 +28,8 @@ public class DidaMeetingsPaxosServiceImpl
         int ballot = request.getRequestballot(); // read ballot
         PaxosInstance entry = this.server_state.paxos_log.testAndSetEntry(instance, ballot);
 
-        // in case the current request's ballot is bigger or equal to the node's write ballot
+        // in case the current request's ballot is bigger or equal to the node's current
+        // ballot
         boolean accepted = false;
         if (ballot >= this.server_state.getCurrentBallot()) {
             accepted = true;
@@ -36,18 +37,29 @@ public class DidaMeetingsPaxosServiceImpl
             entry.read_ballot = ballot;
         }
 
-        // System.out.println("Instance = " + instance + " ballot = " + ballot + " current_ballot =
-        // " + this.server_state.getCurrentBallot() + " val = " + entry.command_id + " entry.write_ballot = " +
+        // System.out.println("Instance = " + instance + " ballot = " + ballot + "
+        // current_ballot =
+        // " + this.server_state.getCurrentBallot() + " val = " + entry.command_id + "
+        // entry.write_ballot = " +
         // valballot + " maxballot = " + maxballot + " accepted = " + accepted);
 
-        DidaMeetingsPaxos.PhaseOneReply.Builder response_builder =
-                DidaMeetingsPaxos.PhaseOneReply.newBuilder();
+        DidaMeetingsPaxos.PhaseOneReply.Builder response_builder = DidaMeetingsPaxos.PhaseOneReply.newBuilder();
         response_builder.setInstance(instance);
         response_builder.setServerid(this.server_state.my_id);
         response_builder.setRequestballot(ballot);
         response_builder.setAccepted(accepted);
-        response_builder.setValue(entry.command_id);
-        response_builder.setValballot(entry.write_ballot);
+
+        response_builder.addAllInstances(
+                this.server_state.paxos_log.getLogEntries().stream()
+                        .filter((e) -> e.getKey() > instance)
+                        .map((e) -> didameetings.DidaMeetingsPaxos.Instance
+                                .newBuilder()
+                                .setInstance(e.getKey())
+                                .setValue(e.getValue().command_id)
+                                .setValballot(e.getValue().write_ballot)
+                                .build())
+                        .toList());
+
         response_builder.setMaxballot(this.server_state.getCurrentBallot());
 
         DidaMeetingsPaxos.PhaseOneReply response = response_builder.build();
@@ -61,7 +73,7 @@ public class DidaMeetingsPaxosServiceImpl
     public void phasetwo(
             DidaMeetingsPaxos.PhaseTwoRequest request,
             StreamObserver<DidaMeetingsPaxos.PhaseTwoReply> responseObserver) {
-        
+
         server_state.delayBeforeRequest();
         // System.out.println ("Receive phase two request: \n" + request);
 
@@ -77,10 +89,10 @@ public class DidaMeetingsPaxosServiceImpl
             entry.command_id = value;
             entry.write_ballot = ballot;
             this.server_state.setCurrentBallot(ballot);
-        } else maxballot = this.server_state.getCurrentBallot();
+        } else
+            maxballot = this.server_state.getCurrentBallot();
 
-        DidaMeetingsPaxos.PhaseTwoReply.Builder response_builder =
-                DidaMeetingsPaxos.PhaseTwoReply.newBuilder();
+        DidaMeetingsPaxos.PhaseTwoReply.Builder response_builder = DidaMeetingsPaxos.PhaseTwoReply.newBuilder();
         response_builder.setAccepted(accepted);
         response_builder.setInstance(instance);
         response_builder.setServerid(this.server_state.my_id);
@@ -103,14 +115,13 @@ public class DidaMeetingsPaxosServiceImpl
                         List<Integer> learners = this.server_state.scheduler.learners(ballot);
                         int n_targets = learners.size();
 
-                        DidaMeetingsPaxos.LearnRequest.Builder learn_request_builder =
-                                DidaMeetingsPaxos.LearnRequest.newBuilder();
+                        DidaMeetingsPaxos.LearnRequest.Builder learn_request_builder = DidaMeetingsPaxos.LearnRequest
+                                .newBuilder();
                         learn_request_builder.setInstance(instance);
                         learn_request_builder.setValue(value);
                         learn_request_builder.setBallot(ballot);
 
-                        DidaMeetingsPaxos.LearnRequest learn_request =
-                                learn_request_builder.build();
+                        DidaMeetingsPaxos.LearnRequest learn_request = learn_request_builder.build();
 
                         // System.out.println("Sending learn request: \n" + learn_request);
 
@@ -121,16 +132,13 @@ public class DidaMeetingsPaxosServiceImpl
                                         + ballot
                                         + " request = "
                                         + learn_request);
-                        ArrayList<DidaMeetingsPaxos.LearnReply> learn_responses =
-                                new ArrayList<DidaMeetingsPaxos.LearnReply>();
-                        GenericResponseCollector<DidaMeetingsPaxos.LearnReply> learn_collector =
-                                new GenericResponseCollector<DidaMeetingsPaxos.LearnReply>(
-                                        learn_responses, n_targets);
+                        ArrayList<DidaMeetingsPaxos.LearnReply> learn_responses = new ArrayList<DidaMeetingsPaxos.LearnReply>();
+                        GenericResponseCollector<DidaMeetingsPaxos.LearnReply> learn_collector = new GenericResponseCollector<DidaMeetingsPaxos.LearnReply>(
+                                learn_responses, n_targets);
                         ;
                         for (int i = 0; i < n_targets; i++) {
-                            CollectorStreamObserver<DidaMeetingsPaxos.LearnReply> learn_observer =
-                                    new CollectorStreamObserver<DidaMeetingsPaxos.LearnReply>(
-                                            learn_collector);
+                            CollectorStreamObserver<DidaMeetingsPaxos.LearnReply> learn_observer = new CollectorStreamObserver<DidaMeetingsPaxos.LearnReply>(
+                                    learn_collector);
                             this.server_state.async_stubs[learners.get(i)].learn(
                                     learn_request, learn_observer);
                         }
@@ -143,7 +151,7 @@ public class DidaMeetingsPaxosServiceImpl
     public void learn(
             DidaMeetingsPaxos.LearnRequest request,
             StreamObserver<DidaMeetingsPaxos.LearnReply> responseObserver) {
-        
+
         server_state.delayBeforeRequest();
         // System.out.println("Receive learn request: \n" + request);
 
@@ -154,7 +162,8 @@ public class DidaMeetingsPaxosServiceImpl
         synchronized (this) {
             PaxosInstance entry = this.server_state.paxos_log.testAndSetEntry(instance);
 
-            // System.out.println("Paxos learner: learnin entry " + instance + " with timestamp " +
+            // System.out.println("Paxos learner: learnin entry " + instance + " with
+            // timestamp " +
             // ballot);
 
             this.server_state.setCurrentBallot(ballot);
@@ -180,8 +189,7 @@ public class DidaMeetingsPaxosServiceImpl
             }
         }
 
-        DidaMeetingsPaxos.LearnReply.Builder response_builder =
-                DidaMeetingsPaxos.LearnReply.newBuilder();
+        DidaMeetingsPaxos.LearnReply.Builder response_builder = DidaMeetingsPaxos.LearnReply.newBuilder();
         response_builder.setInstance(instance);
         response_builder.setBallot(ballot);
 

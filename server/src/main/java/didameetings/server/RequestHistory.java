@@ -23,7 +23,7 @@ public class RequestHistory {
         while (pendingids.hasMoreElements()) {
             RequestRecord next = this.pending.get(pendingids.nextElement());
             if (!next.getPicked()) {
-                next.setPicked(true);
+                // next.setPicked(true);
                 return next;
             }
         }

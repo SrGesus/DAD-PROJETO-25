@@ -21,7 +21,6 @@ public class DidaMeetingsMasterServiceImpl
         int request_id = request.getReqid();
         int new_ballot = request.getNewballot();
         int completed_ballot = request.getCompletedballot();
-        ;
 
         // for debug purposes
         System.out.println(
@@ -38,8 +37,7 @@ public class DidaMeetingsMasterServiceImpl
             this.server_state.setCurrentBallot(new_ballot);
             
             // set the cleanup interval
-            this.server_state.setFirstClean(this.server_state.findMaxDecidedInstance());
-            this.server_state.setLastClean(this.server_state.findMaxKnownInstance());
+            this.server_state.setLeaderStable(false);
 
             this.server_state.main_loop.wakeup();
 

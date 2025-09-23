@@ -1,6 +1,8 @@
 package didameetings.server;
 
 import java.util.Hashtable;
+import java.util.Map;
+import java.util.Set;
 
 public class PaxosLog {
     private int max_started = -1;
@@ -8,6 +10,10 @@ public class PaxosLog {
 
     public PaxosLog() {
         this.log = new Hashtable<Integer, PaxosInstance>();
+    }
+
+    public Set<Map.Entry<Integer,PaxosInstance>> getLogEntries() {
+        return this.log.entrySet();
     }
 
     public synchronized int length() {
