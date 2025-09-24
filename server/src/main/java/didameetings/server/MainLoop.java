@@ -117,6 +117,9 @@ public class MainLoop implements Runnable {
                             this.server_state.setLeaderStable(true);
 
                             phase_two_values = phase_one_processor.getValues();
+                            // TODO: Maybe make a noop if in there's the same command more than once
+                            // use valballot to decide which instance will retain the command_id
+                            // command_id = -1 for the lesser instance
                         }
 
                         System.out.println(
@@ -159,6 +162,8 @@ public class MainLoop implements Runnable {
                     } else {
                         phase_two_value = request_record.getId();
                         System.out.println("There's no key " + phase_two_value);
+                        // TODO: Maybe make a noop if it's a gap
+                        // And unpeek the previous request_record
                     }
 
                     System.out.println("Going to run paxos phase 2");
@@ -311,6 +316,7 @@ public class MainLoop implements Runnable {
                 break;
             case DidaMeetingsAction.NOOP:
                 result = true;
+                this.new_run++; // Add run because otherwise entries would be permanently late
                 break;
             default:
                 result = false;
