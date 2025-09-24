@@ -51,7 +51,7 @@ public class DidaMeetingsPaxosServiceImpl
 
         response_builder.addAllInstances(
                 this.server_state.paxos_log.getLogEntries().stream()
-                        .filter((e) -> e.getKey() > instance)
+                        .filter((e) -> e.getKey() >= instance)
                         .map((e) -> didameetings.DidaMeetingsPaxos.Instance
                                 .newBuilder()
                                 .setInstance(e.getKey())
@@ -86,8 +86,10 @@ public class DidaMeetingsPaxosServiceImpl
 
         if (ballot >= this.server_state.getCurrentBallot()) {
             accepted = true;
-            entry.command_id = value;
-            entry.write_ballot = ballot;
+            synchronized (entry) {
+                entry.command_id = value;
+                entry.write_ballot = ballot;
+            }
             this.server_state.setCurrentBallot(ballot);
         } else
             maxballot = this.server_state.getCurrentBallot();

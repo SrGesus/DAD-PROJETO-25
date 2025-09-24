@@ -40,6 +40,6 @@ public class ScheduleA extends Schedule {
     }
 
     public Integer quorum(int ballot) {
-        return new Integer(2);
+        return 2;
     }
 }

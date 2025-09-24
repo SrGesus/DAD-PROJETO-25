@@ -5,5 +5,6 @@ public enum DidaMeetingsAction {
     ADD,
     TOPIC,
     CLOSE,
-    DUMP
+    DUMP,
+    NOOP
 };

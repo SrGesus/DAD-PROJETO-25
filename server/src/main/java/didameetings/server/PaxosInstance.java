@@ -20,4 +20,8 @@ public class PaxosInstance {
         this.instance_nb = id;
         this.read_ballot = ballot;
     }
+
+    public synchronized int getCommandId() {
+        return this.command_id;
+    }
 }

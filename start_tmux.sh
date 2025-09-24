@@ -3,7 +3,7 @@
 # Default vars
 port=16000
 capacity=10
-client_count=2
+client_count=1
 schedule=A
 debug=false
 

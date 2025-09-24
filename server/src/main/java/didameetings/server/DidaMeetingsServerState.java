@@ -31,7 +31,7 @@ public class DidaMeetingsServerState {
     private int debug_mode;
     private boolean freezed = false;
     private boolean delayed = false;
-    private boolean leader_stable = true;
+    private boolean leader_stable = false;
     private int first_clean_instance = -1;
     private int last_clean_instance = -1;
     private static final int MAX_DELAY = 5000;

@@ -23,10 +23,8 @@ public class MainLoop implements Runnable {
     private ExecutorService executor;
     private Hashtable<Integer, Integer> phase_two_values;
 
-
     public MainLoop(DidaMeetingsServerState state) {
         this.server_state = state;
-        this.has_work = false;
         this.next_log_entry = -1;
         this.new_run = 0;
         executor = Executors.newFixedThreadPool(4);
@@ -45,156 +43,156 @@ public class MainLoop implements Runnable {
                 }
                 this.next_log_entry++;
                 System.out.println("Waking up to process log entry " + this.next_log_entry);
+            }
+
+            this.executor.submit(() -> this.processEntry(this.next_log_entry));
+
+            synchronized (this) {
                 this.new_run--;
             }
-            this.executor.submit(() -> 
-            this.processEntry(this.next_log_entry)
-            )
-            ;
         }
     }
 
-    public void leaderProcess(int entry_number) {
-        PaxosInstance next_entry = this.server_state.paxos_log.testAndSetEntry(entry_number);
+    public void leaderProcess(int entry_number, PaxosInstance next_entry) {
+        while (!next_entry.decided) {
+            RequestRecord request_record = this.server_state.req_history.getFirstPending();
+            int ballot = this.server_state.getCurrentBallot();
+            int completed_ballot = this.server_state.getCompletedBallot();
+            List<Integer> acceptors = this.server_state.scheduler.acceptors(ballot);
+            int n_acceptors = acceptors.size();
 
-        RequestRecord request_record = this.server_state.req_history.getFirstPending();
-        int ballot = this.server_state.getCurrentBallot();
-        int completed_ballot = this.server_state.getCompletedBallot();
-        List<Integer> acceptors = this.server_state.scheduler.acceptors(ballot);
-        int n_acceptors = acceptors.size();
+            System.out.println(
+                    "Processing log entry with number "
+                            + entry_number
+                            + " with current ballot = "
+                            + ballot
+                            + " and completed ballot = "
+                            + completed_ballot);
 
-        System.out.println(
-                "Processing log entry with number "
-                        + entry_number
-                        + " with current ballot = "
-                        + ballot
-                        + " and completed ballot = "
-                        + completed_ballot);
+            if ((ballot > -1)
+                    && (request_record != null)
+                    && (this.server_state.scheduler.leader(ballot) == this.server_state.my_id)) {
 
-        if ((ballot > -1)
-                && (request_record != null)
-                && (this.server_state.scheduler.leader(ballot) == this.server_state.my_id)
-            ) {
+                System.out.println("I am the leader for request with id " + request_record.getId());
+                boolean ballot_aborted = false;
+                // int phase_one_readballot = -1;
 
-            System.out.println("I am the leader for request with id " + request_record.getId());
-            boolean ballot_aborted = false;
-            int phase_one_readballot = -1;
-            int phase_two_value = request_record.getId();
+                synchronized (this) {
+                    // Paxos Phase One
+                    if (!this.server_state.isLeaderStable()) {
+                        System.out.println("Going to run paxos phase 1");
 
-            // Paxos Phase One
-            if (!this.server_state.isLeaderStable()) {
-                System.out.println("Going to run paxos phase 1");
+                        // send phase1
+                        DidaMeetingsPaxos.PhaseOneRequest.Builder phase_one_request_builder = DidaMeetingsPaxos.PhaseOneRequest
+                                .newBuilder();
+                        phase_one_request_builder.setInstance(this.server_state.findMaxDecidedInstance() + 1);
+                        phase_one_request_builder.setRequestballot(ballot);
 
-                // send phase1
-                DidaMeetingsPaxos.PhaseOneRequest.Builder phase_one_request_builder =
-                        DidaMeetingsPaxos.PhaseOneRequest.newBuilder();
-                phase_one_request_builder.setInstance(entry_number);
-                phase_one_request_builder.setRequestballot(ballot);
+                        DidaMeetingsPaxos.PhaseOneRequest phase_one_request = phase_one_request_builder.build();
+                        System.out.println("Going to send phase 1 " + phase_one_request);
 
-                DidaMeetingsPaxos.PhaseOneRequest phase_one_request =
-                        phase_one_request_builder.build();
-                System.out.println("Going to send phase 1 " + phase_one_request);
+                        int low_ballot = Math.max(completed_ballot, 0);
+                        int high_ballot = ballot;
 
-                int low_ballot = Math.max(completed_ballot, 0);
-                int high_ballot = ballot;
+                        PhaseOneResponseProcessor phase_one_processor = new PhaseOneResponseProcessor(
+                                this.server_state.scheduler, low_ballot, high_ballot);
 
-                PhaseOneResponseProcessor phase_one_processor = new
-                        PhaseOneResponseProcessor(this.server_state.scheduler, low_ballot, high_ballot);
-
-                ArrayList<DidaMeetingsPaxos.PhaseOneReply> phase_one_responses =
-                        new ArrayList<DidaMeetingsPaxos.PhaseOneReply>();
-                GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply> phase_one_collector =
-                        new GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply>(
+                        ArrayList<DidaMeetingsPaxos.PhaseOneReply> phase_one_responses = new ArrayList<DidaMeetingsPaxos.PhaseOneReply>();
+                        GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply> phase_one_collector = new GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply>(
                                 phase_one_responses, n_acceptors, phase_one_processor);
 
-                for (int i = 0; i < n_acceptors; i++) {
-                    CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply> phase_one_observer =
-                            new CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply>(
+                        for (int i = 0; i < n_acceptors; i++) {
+                            CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply> phase_one_observer = new CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply>(
                                     phase_one_collector);
-                    this.server_state.async_stubs[acceptors.get(i)].phaseone(
-                            phase_one_request, phase_one_observer);
+                            this.server_state.async_stubs[acceptors.get(i)].phaseone(
+                                    phase_one_request, phase_one_observer);
+                        }
+
+                        phase_one_collector.waitUntilDone();
+                        if (!phase_one_processor.getAccepted()) {
+                            ballot_aborted = true;
+                            int maxballot = phase_one_processor.getMaxballot();
+
+                            this.server_state.setCurrentBallot(maxballot);
+                        } else {
+                            this.server_state.setLeaderStable(true);
+
+                            phase_two_values = phase_one_processor.getValues();
+                        }
+
+                        System.out.println(
+                                "Paxos phase 1 ended with aborted = "
+                                        + ballot_aborted
+                                        + " and max ballot = "
+                                        + phase_one_processor.getMaxballot()
+                                        + " and value "
+                        /* + phase_two_value */);
+
+                    }
                 }
 
-                phase_one_collector.waitUntilDone();
-                if (!phase_one_processor.getAccepted()) {
-                    ballot_aborted = true;
-                    int maxballot = phase_one_processor.getMaxballot();
+                // Paxos Phase Two
+                int phase_two_value = -1;
+                if (!ballot_aborted) {
 
-                    this.server_state.setCurrentBallot(maxballot);
-                } else if (!phase_one_processor.getValues().isEmpty()) {
-                    phase_two_values = phase_one_processor.getValues();
+                    if (phase_two_values.containsKey(entry_number))
+                        phase_two_value = phase_two_values.get(entry_number);
+                    else {
+                        phase_two_value = request_record.getId();
+                        request_record.setPicked(true);
+                    }
+
+                    System.out.println("Going to run paxos phase 2");
+
+                    // send phase2
+                    DidaMeetingsPaxos.PhaseTwoRequest.Builder phase_two_request = DidaMeetingsPaxos.PhaseTwoRequest
+                            .newBuilder();
+                    phase_two_request.setInstance(entry_number);
+                    phase_two_request.setRequestballot(ballot);
+                    phase_two_request.setValue(phase_two_value);
+
+                    int quorum = this.server_state.scheduler.quorum(ballot);
+                    PhaseTwoResponseProcessor phase_two_processor = new PhaseTwoResponseProcessor(quorum);
+
+                    System.out.println(
+                            "Calling peers with phase_two_request = " + phase_two_request);
+                    ArrayList<DidaMeetingsPaxos.PhaseTwoReply> phase_two_responses = new ArrayList<DidaMeetingsPaxos.PhaseTwoReply>();
+                    GenericResponseCollector<DidaMeetingsPaxos.PhaseTwoReply> phase_two_collector = new GenericResponseCollector<DidaMeetingsPaxos.PhaseTwoReply>(
+                            phase_two_responses, n_acceptors, phase_two_processor);
+                    for (int i = 0; i < n_acceptors; i++) {
+                        CollectorStreamObserver<DidaMeetingsPaxos.PhaseTwoReply> phase_two_observer = new CollectorStreamObserver<DidaMeetingsPaxos.PhaseTwoReply>(
+                                phase_two_collector);
+                        this.server_state.async_stubs[acceptors.get(i)].phasetwo(
+                                phase_two_request.build(), phase_two_observer);
+                    }
+
+                    System.out.println("Waiting for responses...");
+                    phase_two_collector.waitUntilDone();
+                    if (phase_two_processor.getAccepted() == false) {
+                        ballot_aborted = true;
+                        this.server_state.setCurrentBallot(phase_two_processor.getMaxballot());
+                    }
+                    System.out.println(
+                            "Paxos phase 2 ended with ballot_aborted = " + ballot_aborted);
                 }
 
-                System.out.println(
-                        "Paxos phase 1 ended with aborted = "
-                                + ballot_aborted
-                                + " and max ballot = "
-                                + phase_one_processor.getMaxballot()
-                                + " and value "
-                                + phase_two_value);
-
+                // After phase2
+                if (!ballot_aborted) {
+                    this.server_state.setCompletedBallot(ballot);
+                    next_entry.command_id = phase_two_value;
+                    next_entry.decided = true;
+                }
             }
 
-            // Paxos Phase Two
-            if (!ballot_aborted) {
-
-                if (phase_two_values.containsKey(entry_number)) phase_two_value = phase_two_values.get(entry_number);
-                
-                System.out.println("Going to run paxos phase 2");
-
-                // send phase2
-                DidaMeetingsPaxos.PhaseTwoRequest.Builder phase_two_request =
-                        DidaMeetingsPaxos.PhaseTwoRequest.newBuilder();
-                phase_two_request.setInstance(entry_number);
-                phase_two_request.setRequestballot(ballot);
-                phase_two_request.setValue(phase_two_value);
-
-                int quorum = this.server_state.scheduler.quorum(ballot);
-                PhaseTwoResponseProcessor phase_two_processor =
-                        new PhaseTwoResponseProcessor(quorum);
-
-                System.out.println(
-                        "Calling peers with phase_two_request = " + phase_two_request);
-                ArrayList<DidaMeetingsPaxos.PhaseTwoReply> phase_two_responses =
-                        new ArrayList<DidaMeetingsPaxos.PhaseTwoReply>();
-                GenericResponseCollector<DidaMeetingsPaxos.PhaseTwoReply> phase_two_collector =
-                        new GenericResponseCollector<DidaMeetingsPaxos.PhaseTwoReply>(
-                                phase_two_responses, n_acceptors, phase_two_processor);
-                for (int i = 0; i < n_acceptors; i++) {
-                    CollectorStreamObserver<DidaMeetingsPaxos.PhaseTwoReply>
-                            phase_two_observer =
-                                    new CollectorStreamObserver<
-                                            DidaMeetingsPaxos.PhaseTwoReply>(
-                                            phase_two_collector);
-                    this.server_state.async_stubs[acceptors.get(i)].phasetwo(
-                            phase_two_request.build(), phase_two_observer);
-                }
-
-                System.out.println("Waiting for responses...");
-                phase_two_collector.waitUntilDone();
-                if (phase_two_processor.getAccepted() == false) {
-                    ballot_aborted = true;
-                    this.server_state.setCurrentBallot(phase_two_processor.getMaxballot());
-                }
-                System.out.println(
-                        "Paxos phase 2 ended with ballot_aborted = " + ballot_aborted);
-            }
-
-            // After phase2
-            if (ballot_aborted == false) {
-                this.server_state.setCompletedBallot(ballot);
-                next_entry.command_id = phase_two_value;
-                next_entry.decided = true;
-            }
-        }
-        if (next_entry.decided == false) {
-            System.out.println("Entry not decided: waiting");
-            this.has_work = false;
-            while (this.has_work == false) {
+            if (next_entry.decided == false) {
+                System.out.println("Entry not decided: waiting");
                 synchronized (this) {
-                    try {
-                        wait();
-                    } catch (InterruptedException e) {
+                    this.has_work = false;
+                    while (this.has_work == false) {
+                        try {
+                            wait();
+                        } catch (InterruptedException e) {
+                        }
                     }
                 }
             }
@@ -212,29 +210,37 @@ public class MainLoop implements Runnable {
         notifyAll();
     }
 
-    public synchronized void processEntry(int entry_number) {
+    public void processEntry(int entry_number) {
 
         PaxosInstance next_entry = this.server_state.paxos_log.testAndSetEntry(entry_number);
 
-        while (!next_entry.decided) {
-            try {
-                wait();
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
+        // Make sure this entry is decided
+        leaderProcess(entry_number, next_entry);
 
         System.out.println(
                 "Log entry with number "
                         + this.next_log_entry
                         + " has been decided with command id = "
                         + next_entry.command_id);
-        RequestRecord request_record =
-                this.server_state.req_history.getIfPending(next_entry.command_id);
-        int previous_commandid = 0;
-        if (entry_number!= 0)  previous_commandid = this.server_state.paxos_log.getEntry(entry_number-1).command_id;
+
+        PaxosInstance previous_instance = this.server_state.paxos_log.getEntry(entry_number - 1);
+
+        // Make sure previous paxos instance exists
+        while (entry_number != 0 && previous_instance == null) {
+            System.out.println("Previous paxos instance is not on log.");
+            synchronized (this) {
+                try {
+                    wait();
+                } catch (InterruptedException e) {
+                }
+            }
+        }
+
+        RequestRecord request_record = this.server_state.req_history.getIfPending(next_entry.getCommandId());
+
         // if I receive the paxos decision before the request
-        while (request_record == null || (entry_number != 0 && !this.server_state.req_history.idProcessed(previous_commandid))) {
+        while (request_record == null || (entry_number != 0
+                && !this.server_state.req_history.idIsProcessed(previous_instance.getCommandId()))) {
             System.out.println("Record not available!");
             synchronized (this) {
                 try {
@@ -242,18 +248,19 @@ public class MainLoop implements Runnable {
                 } catch (InterruptedException e) {
                 }
             }
-            request_record = this.server_state.req_history.getIfPending(next_entry.command_id);
+            request_record = this.server_state.req_history.getIfPending(next_entry.getCommandId());
         }
 
         // exec request in entry
-        // System.out.println("Going to process command with id = " + next_entry.command_id);
+        // System.out.println("Going to process command with id = " +
+        // next_entry.command_id);
 
         DidaMeetingsCommand command = request_record.getRequest();
         boolean result = false;
 
         DidaMeetingsAction action = command.action();
 
-        // System.out.println("Action  = " + action);
+        // System.out.println("Action = " + action);
         switch (action) {
             case DidaMeetingsAction.OPEN:
                 System.out.println(
@@ -261,25 +268,25 @@ public class MainLoop implements Runnable {
                                 + command.meetingId()
                                 + " and max = "
                                 + this.server_state.max_participants);
-                result =
-                        this.server_state.meeting_manager.open(
-                                command.meetingId(), this.server_state.max_participants);
+                result = this.server_state.meeting_manager.open(
+                        command.meetingId(), this.server_state.max_participants);
                 break;
             case DidaMeetingsAction.ADD:
-                result =
-                        this.server_state.meeting_manager.addAndClose(
-                                command.meetingId(), command.participantId());
+                result = this.server_state.meeting_manager.addAndClose(
+                        command.meetingId(), command.participantId());
                 break;
             case DidaMeetingsAction.TOPIC:
-                result =
-                        this.server_state.meeting_manager.setTopic(
-                                command.meetingId(), command.participantId(), command.topicId());
+                result = this.server_state.meeting_manager.setTopic(
+                        command.meetingId(), command.participantId(), command.topicId());
                 break;
             case DidaMeetingsAction.CLOSE:
                 result = this.server_state.meeting_manager.close(command.meetingId());
                 break;
             case DidaMeetingsAction.DUMP:
                 this.server_state.meeting_manager.dump();
+                result = true;
+                break;
+            case DidaMeetingsAction.NOOP:
                 result = true;
                 break;
             default:
