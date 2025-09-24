@@ -8,7 +8,7 @@ public class PaxosInstance {
     int accept_ballot = -1;
     int n_accepts = 0;
     boolean decided = false;
-    boolean value_is_locked = false;
+    boolean processed = false;
 
     public PaxosInstance() {}
 

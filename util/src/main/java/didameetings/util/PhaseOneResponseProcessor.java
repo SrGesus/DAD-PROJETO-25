@@ -64,11 +64,8 @@ public class PhaseOneResponseProcessor
         System.out.println("Phase 1 reply: " + reply);
         System.out.println("Phase 1 promise replies: " + promise_replies);
 
-        System.out.println("a");
         // in case of an unack
         if (!reply.getAccepted()) {
-            System.out.println("b");
-            System.out.println("NACK: " + scheduler.quorum(high_ballot));
             // update the ballot number we are in, since we got an unack
             // this node has to know it will not be the leader anymore
             this.accepted = false;
@@ -94,9 +91,6 @@ public class PhaseOneResponseProcessor
             }
         }
 
-        System.out.println("d");
-
-        System.out.println("Quorum1: " + scheduler.quorum(high_ballot));
         boolean hasQuorum = promise_replies >= scheduler.quorum(high_ballot);
 
         // check if we have enough ack promise replies

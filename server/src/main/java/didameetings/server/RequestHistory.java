@@ -6,15 +6,19 @@ import java.util.Hashtable;
 public class RequestHistory {
     private Hashtable<Integer, RequestRecord> pending;
     private Hashtable<Integer, RequestRecord> processed;
+    RequestRecord noop;
 
     public RequestHistory() {
         this.pending = new Hashtable<Integer, RequestRecord>();
         this.processed = new Hashtable<Integer, RequestRecord>();
+        this.noop = new RequestRecord(-1, new DidaMeetingsCommand(DidaMeetingsAction.NOOP));
     }
 
     public synchronized RequestRecord getIfPending(int requestid) {
-        Integer id = requestid;
-        return this.pending.get(id);
+        if (requestid == -1) {
+            return noop;
+        }
+        return this.pending.get(requestid);
     }
 
     public synchronized RequestRecord getFirstPending() {
@@ -23,7 +27,7 @@ public class RequestHistory {
         while (pendingids.hasMoreElements()) {
             RequestRecord next = this.pending.get(pendingids.nextElement());
             if (!next.getPicked()) {
-                // next.setPicked(true);
+                next.setPicked(true);
                 return next;
             }
         }
@@ -31,6 +35,9 @@ public class RequestHistory {
     }
 
     public synchronized RequestRecord getIfProcessed(int requestid) {
+        if (requestid == -1) {
+            return noop;
+        }
         Integer id = requestid;
         return this.processed.get(id);
     }
@@ -45,20 +52,22 @@ public class RequestHistory {
     }
 
     public synchronized void addToPending(int requestid, RequestRecord record) {
+        if (requestid == -1) {
+            return;
+        }
         Integer id = requestid;
 
         this.pending.put(id, record);
     }
 
     public synchronized RequestRecord moveToProcessed(int requestid) {
+        if (requestid == -1) {
+            return noop;
+        }
         Integer id = requestid;
         RequestRecord record = this.pending.remove(id);
         this.processed.put(id, record);
         return record;
-    }
-
-    public synchronized boolean idIsProcessed(int requestid) {
-        return this.processed.get(requestid) != null;
     }
 
     public String toString() {

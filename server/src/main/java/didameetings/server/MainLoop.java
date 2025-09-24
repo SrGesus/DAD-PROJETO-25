@@ -73,7 +73,6 @@ public class MainLoop implements Runnable {
                     && (request_record != null)
                     && (this.server_state.scheduler.leader(ballot) == this.server_state.my_id)) {
 
-                System.out.println("I am the leader for request with id " + request_record.getId());
                 boolean ballot_aborted = false;
                 // int phase_one_readballot = -1;
 
@@ -131,6 +130,8 @@ public class MainLoop implements Runnable {
                     }
                 }
 
+                System.out.println("I am the leader for request with id " + request_record.getId());
+
                 // Paxos Phase Two
                 int phase_two_value = -1;
                 if (!ballot_aborted) {
@@ -138,9 +139,25 @@ public class MainLoop implements Runnable {
                     if (phase_two_values.containsKey(entry_number)) {
                         phase_two_value = phase_two_values.get(entry_number);
                         System.out.println("There's key " + phase_two_value);
+
+                        if (request_record.getId() != phase_two_value) {
+                            request_record.setPicked(false);
+                        } else {
+                            synchronized (this) {
+                                request_record = this.server_state.req_history.getIfPending(phase_two_value);
+                                while (request_record == null) {
+                                    System.out.println("Record not available!");
+                                    try {
+                                        wait();
+                                    } catch (InterruptedException e) {
+                                    }
+                                    request_record = this.server_state.req_history
+                                            .getIfPending(phase_two_value);
+                                }
+                            }
+                        }
                     } else {
                         phase_two_value = request_record.getId();
-                        request_record.setPicked(true);
                         System.out.println("There's no key " + phase_two_value);
                     }
 
@@ -180,21 +197,26 @@ public class MainLoop implements Runnable {
 
                 // After phase2
                 if (!ballot_aborted) {
+
                     this.server_state.setCompletedBallot(ballot);
                     next_entry.command_id = phase_two_value;
                     next_entry.decided = true;
-                }
-            }
 
-            if (next_entry.decided == false) {
-                System.out.println("Entry not decided: waiting");
-                synchronized (this) {
-                    this.has_work = false;
-                    while (this.has_work == false) {
-                        try {
-                            wait();
-                        } catch (InterruptedException e) {
-                        }
+                    request_record.setPicked(false);
+                }
+            } else if (request_record != null) {
+                request_record.setPicked(false);
+            }
+        }
+
+        if (next_entry.decided == false) {
+            System.out.println("Entry not decided: waiting");
+            synchronized (this) {
+                this.has_work = false;
+                while (this.has_work == false) {
+                    try {
+                        wait();
+                    } catch (InterruptedException e) {
                     }
                 }
             }
@@ -228,8 +250,7 @@ public class MainLoop implements Runnable {
         PaxosInstance previous_instance = this.server_state.paxos_log.getEntry(entry_number - 1);
 
         // Make sure previous paxos instance exists and has been processed
-        while (entry_number != 0 && (previous_instance == null
-                || !this.server_state.req_history.idIsProcessed(previous_instance.command_id))) {
+        while (entry_number != 0 && (previous_instance == null || !previous_instance.processed)) {
             System.out.println("Previous paxos instance is not on log or not processed yet.");
             synchronized (this) {
                 try {
@@ -243,8 +264,7 @@ public class MainLoop implements Runnable {
 
         // if I receive the paxos decision before the request
         while (request_record == null) {
-            System.out.println("Record not available!\n" + this.server_state.req_history.toString()
-                    + "\nRecord command id i want:" + next_entry.getCommandId());
+            System.out.println("Record not available!");
             synchronized (this) {
                 try {
                     wait();
@@ -306,5 +326,6 @@ public class MainLoop implements Runnable {
                         + result);
         request_record.setResponse(result);
         this.server_state.req_history.moveToProcessed(request_record.getId());
+        this.server_state.paxos_log.getEntry(entry_number).processed = true;
     }
 }
