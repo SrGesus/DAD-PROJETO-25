@@ -1,8 +1,6 @@
 package didameetings.server;
 
-import java.util.ArrayList;
-import java.util.Hashtable;
-import java.util.List;
+import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -54,7 +52,9 @@ public class MainLoop implements Runnable {
     }
 
     public void leaderProcess(int entry_number, PaxosInstance next_entry) {
-        while (!next_entry.decided) {
+
+        boolean iAmTheLeader = true;
+        while (iAmTheLeader && !next_entry.decided) {
             RequestRecord request_record = this.server_state.req_history.getFirstPending();
             int ballot = this.server_state.getCurrentBallot();
             int completed_ballot = this.server_state.getCompletedBallot();
@@ -192,7 +192,7 @@ public class MainLoop implements Runnable {
 
                     System.out.println("Waiting for responses...");
                     phase_two_collector.waitUntilDone();
-                    if (phase_two_processor.getAccepted() == false) {
+                    if (!phase_two_processor.getAccepted()) {
                         ballot_aborted = true;
                         this.server_state.setCurrentBallot(phase_two_processor.getMaxballot());
                     }
@@ -210,15 +210,17 @@ public class MainLoop implements Runnable {
                     request_record.setPicked(false);
                 }
             } else if (request_record != null) {
+                // Not a leader, simply waiting on the leader's decision, unpick last request record
                 request_record.setPicked(false);
+                iAmTheLeader = false;
             }
         }
 
-        if (next_entry.decided == false) {
+        if (!next_entry.decided) {
             System.out.println("Entry not decided: waiting");
             synchronized (this) {
                 this.has_work = false;
-                while (this.has_work == false) {
+                while (!this.has_work) {
                     try {
                         wait();
                     } catch (InterruptedException e) {
