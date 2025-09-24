@@ -135,11 +135,13 @@ public class MainLoop implements Runnable {
                 int phase_two_value = -1;
                 if (!ballot_aborted) {
 
-                    if (phase_two_values.containsKey(entry_number))
+                    if (phase_two_values.containsKey(entry_number)) {
                         phase_two_value = phase_two_values.get(entry_number);
-                    else {
+                        System.out.println("There's key " + phase_two_value);
+                    } else {
                         phase_two_value = request_record.getId();
                         request_record.setPicked(true);
+                        System.out.println("There's no key " + phase_two_value);
                     }
 
                     System.out.println("Going to run paxos phase 2");
@@ -225,9 +227,10 @@ public class MainLoop implements Runnable {
 
         PaxosInstance previous_instance = this.server_state.paxos_log.getEntry(entry_number - 1);
 
-        // Make sure previous paxos instance exists
-        while (entry_number != 0 && previous_instance == null) {
-            System.out.println("Previous paxos instance is not on log.");
+        // Make sure previous paxos instance exists and has been processed
+        while (entry_number != 0 && (previous_instance == null
+                || !this.server_state.req_history.idIsProcessed(previous_instance.command_id))) {
+            System.out.println("Previous paxos instance is not on log or not processed yet.");
             synchronized (this) {
                 try {
                     wait();
@@ -239,9 +242,9 @@ public class MainLoop implements Runnable {
         RequestRecord request_record = this.server_state.req_history.getIfPending(next_entry.getCommandId());
 
         // if I receive the paxos decision before the request
-        while (request_record == null || (entry_number != 0
-                && !this.server_state.req_history.idIsProcessed(previous_instance.getCommandId()))) {
-            System.out.println("Record not available!");
+        while (request_record == null) {
+            System.out.println("Record not available!\n" + this.server_state.req_history.toString()
+                    + "\nRecord command id i want:" + next_entry.getCommandId());
             synchronized (this) {
                 try {
                     wait();

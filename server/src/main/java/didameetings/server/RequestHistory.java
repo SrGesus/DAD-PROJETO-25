@@ -60,4 +60,8 @@ public class RequestHistory {
     public synchronized boolean idIsProcessed(int requestid) {
         return this.processed.get(requestid) != null;
     }
+
+    public String toString() {
+        return pending.toString();
+    }
 }
