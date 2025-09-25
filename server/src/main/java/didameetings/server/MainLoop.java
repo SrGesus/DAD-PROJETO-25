@@ -118,7 +118,7 @@ public class MainLoop implements Runnable {
 
                             System.out.println(phase_one_processor.getValues());
 
-                            phase_two_values = fillRepeatedValuesFromLesserBallotsWithNOOPs(phase_one_processor.getValues());
+                            phase_two_values = fillRepeatedValuesFromLesserBallotsWithNOOPs(phase_one_processor.getValues(), phase_one_processor.getValballots());
 
                             System.out.println(phase_two_values);
                             // TODO: Maybe make a noop if in there's the same command more than once
@@ -321,6 +321,8 @@ public class MainLoop implements Runnable {
                 result = true;
                 break;
             case DidaMeetingsAction.NOOP:
+                // solves the issue of having to wait for an operation of an instance whose value was never agreed upon,
+                // when we already have operations decided for following instances
                 result = true;
                 this.new_run++; // Add run because otherwise entries would be permanently late
                 break;
@@ -341,19 +343,20 @@ public class MainLoop implements Runnable {
         this.server_state.paxos_log.getEntry(entry_number).processed = true;
     }
 
-    Hashtable<Integer, Integer> fillRepeatedValuesFromLesserBallotsWithNOOPs(Hashtable<Integer, Integer> values) {
+    Hashtable<Integer, Integer> fillRepeatedValuesFromLesserBallotsWithNOOPs(Hashtable<Integer, Integer> valuePerInstance, Hashtable<Integer, Integer> ballotPerInstance) {
 
-        Map<Integer, Integer> maxes = new HashMap<>();
-        values.forEach((instance, value) -> {
-            if (maxes.getOrDefault(value, Integer.MIN_VALUE) < instance) {
-                maxes.put(value, instance);
+        Map<Integer, Integer> maxBallotPerValue = new HashMap<>();
+        valuePerInstance.forEach((instance, value) -> {
+            Integer ballot = ballotPerInstance.get(instance);
+            if (maxBallotPerValue.getOrDefault(value, Integer.MIN_VALUE) < ballot) {
+                maxBallotPerValue.put(value, ballot);
             }
         });
 
         Hashtable<Integer,Integer> updated = new Hashtable<>();
-        values.forEach((instance, value) -> {
-            if (maxes.containsKey(value) && maxes.get(value) > instance) {
-                updated.put(instance, -1);
+        valuePerInstance.forEach((instance, value) -> {
+            if (maxBallotPerValue.getOrDefault(value, Integer.MIN_VALUE) > ballotPerInstance.get(instance)) {
+                valuePerInstance.put(instance, -1);
             }
         });
 
