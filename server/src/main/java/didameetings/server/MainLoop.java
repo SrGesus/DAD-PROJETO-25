@@ -84,7 +84,9 @@ public class MainLoop implements Runnable {
                         // send phase1
                         DidaMeetingsPaxos.PhaseOneRequest.Builder phase_one_request_builder = DidaMeetingsPaxos.PhaseOneRequest
                                 .newBuilder();
-                        phase_one_request_builder.setInstance(this.server_state.findMaxDecidedInstance() + 1);
+
+                        int firstUndecidedInstance = this.server_state.findMaxDecidedInstance() + 1;
+                        phase_one_request_builder.setInstance(firstUndecidedInstance);
                         phase_one_request_builder.setRequestballot(ballot);
 
                         DidaMeetingsPaxos.PhaseOneRequest phase_one_request = phase_one_request_builder.build();
@@ -119,6 +121,7 @@ public class MainLoop implements Runnable {
                             System.out.println(phase_one_processor.getValues());
 
                             phase_two_values = fillRepeatedValuesFromLesserBallotsWithNOOPs(phase_one_processor.getValues(), phase_one_processor.getValballots());
+                            phase_two_values = fillInPreviousUndecidedInstancesWithNoops(phase_two_values, firstUndecidedInstance);
 
                             System.out.println(phase_two_values);
                             // TODO: Maybe make a noop if in there's the same command more than once
@@ -353,13 +356,31 @@ public class MainLoop implements Runnable {
             }
         });
 
-        Hashtable<Integer,Integer> updated = new Hashtable<>();
         valuePerInstance.forEach((instance, value) -> {
             if (maxBallotPerValue.getOrDefault(value, Integer.MIN_VALUE) > ballotPerInstance.get(instance)) {
                 valuePerInstance.put(instance, -1);
             }
         });
 
-        return updated;
+        return valuePerInstance;
     }
+
+    Hashtable<Integer, Integer> fillInPreviousUndecidedInstancesWithNoops(Hashtable<Integer, Integer> valuePerInstance, int firstUndecidedInstance) {
+
+        int maxReturnedInstance = Integer.MIN_VALUE;
+
+        for (Integer instance: valuePerInstance.keySet()) {
+            maxReturnedInstance = Math.max(maxReturnedInstance, instance);
+        }
+
+        for (int i = firstUndecidedInstance; i < maxReturnedInstance; i++) {
+
+            if (!valuePerInstance.containsKey(i)) {
+                valuePerInstance.put(i, -1);
+            }
+        }
+
+        return valuePerInstance;
+    }
+
 }
