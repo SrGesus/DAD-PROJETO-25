@@ -116,7 +116,11 @@ public class MainLoop implements Runnable {
                         } else {
                             this.server_state.setLeaderStable(true);
 
-                            phase_two_values = phase_one_processor.getValues();
+                            System.out.println(phase_one_processor.getValues());
+
+                            phase_two_values = fillRepeatedValuesFromLesserBallotsWithNOOPs(phase_one_processor.getValues());
+
+                            System.out.println(phase_two_values);
                             // TODO: Maybe make a noop if in there's the same command more than once
                             // use valballot to decide which instance will retain the command_id
                             // command_id = -1 for the lesser instance
@@ -163,7 +167,7 @@ public class MainLoop implements Runnable {
                         phase_two_value = request_record.getId();
                         System.out.println("There's no key " + phase_two_value);
                         // TODO: Maybe make a noop if it's a gap
-                        // And unpeek the previous request_record
+                        // And unpick the previous request_record
                     }
 
                     System.out.println("Going to run paxos phase 2");
@@ -335,5 +339,24 @@ public class MainLoop implements Runnable {
         request_record.setResponse(result);
         this.server_state.req_history.moveToProcessed(request_record.getId());
         this.server_state.paxos_log.getEntry(entry_number).processed = true;
+    }
+
+    Hashtable<Integer, Integer> fillRepeatedValuesFromLesserBallotsWithNOOPs(Hashtable<Integer, Integer> values) {
+
+        Map<Integer, Integer> maxes = new HashMap<>();
+        values.forEach((instance, value) -> {
+            if (maxes.getOrDefault(value, Integer.MIN_VALUE) < instance) {
+                maxes.put(value, instance);
+            }
+        });
+
+        Hashtable<Integer,Integer> updated = new Hashtable<>();
+        values.forEach((instance, value) -> {
+            if (maxes.containsKey(value) && maxes.get(value) > instance) {
+                updated.put(instance, -1);
+            }
+        });
+
+        return updated;
     }
 }
