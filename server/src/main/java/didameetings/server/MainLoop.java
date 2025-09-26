@@ -43,6 +43,7 @@ public class MainLoop implements Runnable {
                 System.out.println("Waking up to process log entry " + this.next_log_entry);
             }
 
+            // create a new thread when a command arrives(one per command)
             this.executor.submit(() -> this.processEntry(this.next_log_entry));
 
             synchronized (this) {
@@ -51,9 +52,22 @@ public class MainLoop implements Runnable {
         }
     }
 
-    public void leaderProcess(int entry_number, PaxosInstance next_entry) {
+    // wake for when a client sends a request
+    public synchronized void wakeup_newcommand() {
+        this.has_work = true;
+        this.new_run++;
+        notifyAll();
+    }
 
+    // wake up for the new ballot and learn 
+    public synchronized void wakeup() {
+        this.has_work = true;
+        notifyAll();
+    }
+
+    public void leaderProcess(int entry_number, PaxosInstance next_entry) {
         boolean iAmTheLeader = true;
+
         while (iAmTheLeader && !next_entry.decided) {
             RequestRecord request_record = this.server_state.req_history.getFirstPending();
             int ballot = this.server_state.getCurrentBallot();
@@ -74,8 +88,7 @@ public class MainLoop implements Runnable {
                     && (this.server_state.scheduler.leader(ballot) == this.server_state.my_id)) {
 
                 boolean ballot_aborted = false;
-                // int phase_one_readballot = -1;
-
+                
                 synchronized (this) {
                     // Paxos Phase One
                     if (!this.server_state.isLeaderStable()) {
@@ -123,10 +136,7 @@ public class MainLoop implements Runnable {
                             phase_two_values = fillRepeatedValuesFromLesserBallotsWithNOOPs(phase_one_processor.getValues(), phase_one_processor.getValballots());
                             phase_two_values = fillInPreviousUndecidedInstancesWithNoops(phase_two_values, firstUndecidedInstance);
 
-                            System.out.println(phase_two_values);
-                            // TODO: Maybe make a noop if in there's the same command more than once
-                            // use valballot to decide which instance will retain the command_id
-                            // command_id = -1 for the lesser instance
+                            //System.out.println(phase_two_values);
                         }
 
                         System.out.println(
@@ -169,8 +179,6 @@ public class MainLoop implements Runnable {
                     } else {
                         phase_two_value = request_record.getId();
                         System.out.println("There's no key " + phase_two_value);
-                        // TODO: Maybe make a noop if it's a gap
-                        // And unpick the previous request_record
                     }
 
                     System.out.println("Going to run paxos phase 2");
@@ -237,17 +245,6 @@ public class MainLoop implements Runnable {
         }
     }
 
-    public synchronized void wakeup_newcommand() {
-        this.has_work = true;
-        this.new_run++;
-        notifyAll();
-    }
-
-    public synchronized void wakeup() {
-        this.has_work = true;
-        notifyAll();
-    }
-
     public void processEntry(int entry_number) {
 
         PaxosInstance next_entry = this.server_state.paxos_log.testAndSetEntry(entry_number);
@@ -261,9 +258,10 @@ public class MainLoop implements Runnable {
                         + " has been decided with command id = "
                         + next_entry.command_id);
 
-        PaxosInstance previous_instance = this.server_state.paxos_log.getEntry(entry_number - 1);
 
         // Make sure previous paxos instance exists and has been processed
+        PaxosInstance previous_instance = this.server_state.paxos_log.getEntry(entry_number - 1);
+        
         while (entry_number != 0 && (previous_instance == null || !previous_instance.processed)) {
             System.out.println("Previous paxos instance is not on log or not processed yet.");
             synchronized (this) {
@@ -327,7 +325,8 @@ public class MainLoop implements Runnable {
                 // solves the issue of having to wait for an operation of an instance whose value was never agreed upon,
                 // when we already have operations decided for following instances
                 result = true;
-                this.new_run++; // Add run because otherwise entries would be permanently late
+                // Add run because otherwise entries would be permanently late
+                this.new_run++;
                 break;
             default:
                 result = false;

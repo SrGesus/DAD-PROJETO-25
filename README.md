@@ -1,17 +1,27 @@
-# DAD2526
+# DAD2526 - Checkpoint release
 
-DAD 25-26 Project
 
-This repository holds the base code required to implement the project. Students are free to improve on the following
-code.
-Students should create a copy of this repository by clicking on `Use This Template` on the project GitHub page.
 
-# ⚠️ **WARNING:** ⚠️
+# Implementation
 
-Students must **NOT** develop their solution on a Fork of the repository.
-Forks are public and your code **WILL** be visible to other students.
+The following packages are implemented:
 
-It falls onto the students to **NOT DEVELOP ON A FORK THE PROJECT**
+1. Complete the baseline. Implement debug modes required to show that the
+baseline is bogus. Complete the baseline, namely by doing a proper Paxos “phase 1".
+
+2. Multi-Paxos. The system implements Multi-Paxos, running “Schedule A”. 
+
+# Launching
+
+We added a script to run the project with tmux(https://github.com/tmux/tmux/wiki), by default it opens 3 server instances in Schedule A and 1 client instance. It is executed by running the following command:
+`./start_tmux.sh` 
+
+The following options are available:
+- `-p`,--port Set the port (default: 16000)
+- `-c`,--capacity Set the max capacity in meetings (default: 10)
+- `-s`,--schedule Set the schedule to be run (default: A)
+- `-n`,--client-count Set the number of clients to be run (default: 1)
+- `-d`  Run a console
 
 # Requirements
 
@@ -118,4 +128,4 @@ To support these modules, the project has additional directories:
 - *util*, holding the general classes to collect RPC responses
 - *core*, holding the general classes that manage meetings
 - *configs*, holding the general classes that manage configurations
-  
+
