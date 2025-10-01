@@ -25,7 +25,7 @@ public class MainLoop implements Runnable {
         this.server_state = state;
         this.next_log_entry = -1;
         this.new_run = 0;
-        executor = Executors.newFixedThreadPool(4);
+        executor = Executors.newFixedThreadPool(8);
         phase_two_values = new Hashtable<Integer, Integer>();
     }
 
@@ -59,17 +59,15 @@ public class MainLoop implements Runnable {
         notifyAll();
     }
 
-    // wake up for the new ballot and learn 
+    // wake up for the new ballot and learn
     public synchronized void wakeup() {
         this.has_work = true;
         notifyAll();
     }
 
     public void leaderProcess(int entry_number, PaxosInstance next_entry) {
-        boolean iAmTheLeader = true;
 
-        while (iAmTheLeader && !next_entry.decided) {
-            RequestRecord request_record = this.server_state.req_history.getFirstPending();
+        while (!next_entry.decided) {
             int ballot = this.server_state.getCurrentBallot();
             int completed_ballot = this.server_state.getCompletedBallot();
             List<Integer> acceptors = this.server_state.scheduler.acceptors(ballot);
@@ -83,12 +81,10 @@ public class MainLoop implements Runnable {
                             + " and completed ballot = "
                             + completed_ballot);
 
-            if ((ballot > -1)
-                    && (request_record != null)
-                    && (this.server_state.scheduler.leader(ballot) == this.server_state.my_id)) {
+            if ((ballot > -1) && (this.server_state.scheduler.leader(ballot) == this.server_state.my_id)) {
 
                 boolean ballot_aborted = false;
-                
+
                 synchronized (this) {
                     // Paxos Phase One
                     if (!this.server_state.isLeaderStable()) {
@@ -133,10 +129,18 @@ public class MainLoop implements Runnable {
 
                             System.out.println(phase_one_processor.getValues());
 
-                            phase_two_values = fillRepeatedValuesFromLesserBallotsWithNOOPs(phase_one_processor.getValues(), phase_one_processor.getValballots());
-                            phase_two_values = fillInPreviousUndecidedInstancesWithNoops(phase_two_values, firstUndecidedInstance);
+                            phase_two_values = fillRepeatedValuesFromLesserBallotsWithNOOPs(
+                                    phase_one_processor.getValues(), phase_one_processor.getValballots());
+                            phase_two_values = fillInPreviousUndecidedInstancesWithNoops(phase_two_values,
+                                    firstUndecidedInstance);
 
-                            //System.out.println(phase_two_values);
+                            // New leader, set seen commands as picked...
+                            this.server_state.req_history.clearPicked();
+                            phase_two_values.forEach((_, command) -> {
+                                this.server_state.req_history.tryPick(command);
+                            });
+
+                            // System.out.println(phase_two_values);
                         }
 
                         System.out.println(
@@ -150,36 +154,38 @@ public class MainLoop implements Runnable {
                     }
                 }
 
-                System.out.println("I am the leader for request with id " + request_record.getId());
-
-                // Paxos Phase Two
+                // Get value for proposing
                 int phase_two_value = -1;
                 if (!ballot_aborted) {
 
                     if (phase_two_values.containsKey(entry_number)) {
+                        // Command must already be picked
                         phase_two_value = phase_two_values.get(entry_number);
-                        System.out.println("There's key " + phase_two_value);
-
-                        if (request_record.getId() != phase_two_value) {
-                            request_record.setPicked(false);
-                        } else {
-                            synchronized (this) {
-                                request_record = this.server_state.req_history.getIfPending(phase_two_value);
-                                while (request_record == null) {
-                                    System.out.println("Record not available!");
-                                    try {
-                                        wait();
-                                    } catch (InterruptedException e) {
-                                    }
-                                    request_record = this.server_state.req_history
-                                            .getIfPending(phase_two_value);
+                        System.out.println("There's key: command -> " + phase_two_value);
+                    } else {
+                        // Get and pick a unpicked pending command
+                        RequestRecord request_record = this.server_state.req_history.getUnpickedPending();
+                        // Make sure request isn't null
+                        synchronized (this) {
+                            while (request_record == null) {
+                                // Must check i
+                                System.out.println("Record not available!");
+                                try {
+                                    wait();
+                                } catch (InterruptedException e) {
+                                    e.printStackTrace();
                                 }
+                                request_record = this.server_state.req_history.getIfPending(phase_two_value);
                             }
                         }
-                    } else {
                         phase_two_value = request_record.getId();
-                        System.out.println("There's no key " + phase_two_value);
+                        System.out.println("There's no key: command -> " + phase_two_value);
                     }
+                }
+
+                // Paxos Phase Two
+                if (!ballot_aborted) {
+                    System.out.println("I am the leader for request with id " + phase_two_value);
 
                     System.out.println("Going to run paxos phase 2");
 
@@ -210,6 +216,7 @@ public class MainLoop implements Runnable {
                     if (!phase_two_processor.getAccepted()) {
                         ballot_aborted = true;
                         this.server_state.setCurrentBallot(phase_two_processor.getMaxballot());
+                        this.server_state.req_history.unpick(phase_two_value);
                     }
                     System.out.println(
                             "Paxos phase 2 ended with ballot_aborted = " + ballot_aborted);
@@ -221,28 +228,23 @@ public class MainLoop implements Runnable {
                     this.server_state.setCompletedBallot(ballot);
                     next_entry.command_id = phase_two_value;
                     next_entry.decided = true;
-
-                    request_record.setPicked(false);
                 }
-            } else if (request_record != null) {
-                // Not a leader, simply waiting on the leader's decision, unpick last request record
-                request_record.setPicked(false);
-                iAmTheLeader = false;
             }
-        }
 
-        if (!next_entry.decided) {
-            System.out.println("Entry not decided: waiting");
-            synchronized (this) {
-                this.has_work = false;
-                while (!this.has_work) {
-                    try {
-                        wait();
-                    } catch (InterruptedException e) {
+            if (!next_entry.decided) {
+                System.out.println("Entry not decided: waiting");
+                synchronized (this) {
+                    this.has_work = false;
+                    while (!this.has_work) {
+                        try {
+                            wait();
+                        } catch (InterruptedException e) {
+                        }
                     }
                 }
             }
         }
+
     }
 
     public void processEntry(int entry_number) {
@@ -258,10 +260,9 @@ public class MainLoop implements Runnable {
                         + " has been decided with command id = "
                         + next_entry.command_id);
 
-
         // Make sure previous paxos instance exists and has been processed
         PaxosInstance previous_instance = this.server_state.paxos_log.getEntry(entry_number - 1);
-        
+
         while (entry_number != 0 && (previous_instance == null || !previous_instance.processed)) {
             System.out.println("Previous paxos instance is not on log or not processed yet.");
             synchronized (this) {
@@ -322,7 +323,8 @@ public class MainLoop implements Runnable {
                 result = true;
                 break;
             case DidaMeetingsAction.NOOP:
-                // solves the issue of having to wait for an operation of an instance whose value was never agreed upon,
+                // solves the issue of having to wait for an operation of an instance whose
+                // value was never agreed upon,
                 // when we already have operations decided for following instances
                 result = true;
                 // Add run because otherwise entries would be permanently late
@@ -345,7 +347,8 @@ public class MainLoop implements Runnable {
         this.server_state.paxos_log.getEntry(entry_number).processed = true;
     }
 
-    Hashtable<Integer, Integer> fillRepeatedValuesFromLesserBallotsWithNOOPs(Hashtable<Integer, Integer> valuePerInstance, Hashtable<Integer, Integer> ballotPerInstance) {
+    Hashtable<Integer, Integer> fillRepeatedValuesFromLesserBallotsWithNOOPs(
+            Hashtable<Integer, Integer> valuePerInstance, Hashtable<Integer, Integer> ballotPerInstance) {
 
         Map<Integer, Integer> maxBallotPerValue = new HashMap<>();
         valuePerInstance.forEach((instance, value) -> {
@@ -364,11 +367,12 @@ public class MainLoop implements Runnable {
         return valuePerInstance;
     }
 
-    Hashtable<Integer, Integer> fillInPreviousUndecidedInstancesWithNoops(Hashtable<Integer, Integer> valuePerInstance, int firstUndecidedInstance) {
+    Hashtable<Integer, Integer> fillInPreviousUndecidedInstancesWithNoops(Hashtable<Integer, Integer> valuePerInstance,
+            int firstUndecidedInstance) {
 
         int maxReturnedInstance = Integer.MIN_VALUE;
 
-        for (Integer instance: valuePerInstance.keySet()) {
+        for (Integer instance : valuePerInstance.keySet()) {
             maxReturnedInstance = Math.max(maxReturnedInstance, instance);
         }
 
