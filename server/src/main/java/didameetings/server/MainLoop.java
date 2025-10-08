@@ -103,18 +103,20 @@ public class MainLoop implements Runnable {
 
                         int low_ballot = Math.max(completed_ballot, 0);
                         int high_ballot = ballot;
+                        List<Integer> combinedAcceptors = this.server_state.scheduler.acceptorsinrange(low_ballot, high_ballot); // see if previous acceptors are needed 
+                        int n_combinedAcceptors = combinedAcceptors.size(); // size of all the acceptors
 
                         PhaseOneResponseProcessor phase_one_processor = new PhaseOneResponseProcessor(
                                 this.server_state.scheduler, low_ballot, high_ballot);
 
                         ArrayList<DidaMeetingsPaxos.PhaseOneReply> phase_one_responses = new ArrayList<DidaMeetingsPaxos.PhaseOneReply>();
                         GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply> phase_one_collector = new GenericResponseCollector<DidaMeetingsPaxos.PhaseOneReply>(
-                                phase_one_responses, n_acceptors, phase_one_processor);
+                                phase_one_responses, n_combinedAcceptors, phase_one_processor);
 
-                        for (int i = 0; i < n_acceptors; i++) {
+                        for (int i = 0; i < n_combinedAcceptors; i++) {
                             CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply> phase_one_observer = new CollectorStreamObserver<DidaMeetingsPaxos.PhaseOneReply>(
                                     phase_one_collector);
-                            this.server_state.async_stubs[acceptors.get(i)].phaseone(
+                            this.server_state.async_stubs[combinedAcceptors.get(i)].phaseone(
                                     phase_one_request, phase_one_observer);
                         }
 
@@ -123,7 +125,7 @@ public class MainLoop implements Runnable {
                             ballot_aborted = true;
                             int maxballot = phase_one_processor.getMaxballot();
 
-                            this.server_state.setCurrentBallot(maxballot);
+                            this.server_state.setCurrentBallot(maxballot); // discover that it isn't leader anymore
                         } else {
                             this.server_state.setLeaderStable(true);
 
@@ -161,7 +163,7 @@ public class MainLoop implements Runnable {
                     if (phase_two_values.containsKey(entry_number)) {
                         // Command must already be picked
                         phase_two_value = phase_two_values.get(entry_number);
-                        System.out.println("There's key: command -> " + phase_two_value);
+                        System.out.println("There's key from phase 1: command -> " + phase_two_value);
                     } else {
                         // Get and pick a unpicked pending command
                         RequestRecord request_record = this.server_state.req_history.getUnpickedPending();
@@ -179,7 +181,7 @@ public class MainLoop implements Runnable {
                             }
                         }
                         phase_two_value = request_record.getId();
-                        System.out.println("There's no key: command -> " + phase_two_value);
+                        System.out.println("There's no key from phase 1: command -> " + phase_two_value);
                     }
                 }
 
@@ -224,8 +226,8 @@ public class MainLoop implements Runnable {
 
                 // After phase2
                 if (!ballot_aborted) {
-
-                    this.server_state.setCompletedBallot(ballot);
+                    // read phase has occured no need to read the previous ballot
+                    this.server_state.setCompletedBallot(ballot); 
                     next_entry.command_id = phase_two_value;
                     next_entry.decided = true;
                 }

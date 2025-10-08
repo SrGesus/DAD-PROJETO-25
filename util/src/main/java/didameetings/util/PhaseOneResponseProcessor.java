@@ -1,7 +1,7 @@
 package didameetings.util;
 
-import java.util.Hashtable;
 import java.util.ArrayList;
+import java.util.Hashtable;
 
 import didameetings.DidaMeetingsPaxos;
 import didameetings.DidaMeetingsPaxos.Instance;
@@ -10,7 +10,8 @@ import didameetings.configs.ConfigurationScheduler;
 public class PhaseOneResponseProcessor
         extends GenericResponseProcessor<DidaMeetingsPaxos.PhaseOneReply> {
     private boolean accepted = false;
-    private int promise_replies = 0;
+    private int promise_low_config_replies = 0;
+    private int promise_high_config_replies = 0;
 
     private Hashtable<Integer, Integer> values;
     private Hashtable<Integer, Integer> valballots;
@@ -60,9 +61,23 @@ public class PhaseOneResponseProcessor
         // current ballot number
 
         // using replies.size() instead might also work
-        this.promise_replies++;
+        if (this.low_ballot >= 2){
+            this.promise_low_config_replies = 2;
+        }
+        if(this.high_ballot < 2){
+            this.promise_high_config_replies = 3;
+        }
+        if(this.scheduler.isacceptor(reply.getServerid(), low_ballot)){
+            this.promise_low_config_replies++;
+        } 
+        if(this.scheduler.isacceptor(reply.getServerid(), high_ballot)){
+            this.promise_high_config_replies++;
+        }
+
         System.out.println("Phase 1 reply: " + reply);
-        System.out.println("Phase 1 promise replies: " + promise_replies);
+        System.out.println("Phase 1 promise for high replies: " + this.promise_high_config_replies);
+        System.out.println("Phase 1 promise for low replies: " + this.promise_low_config_replies);
+
 
         // in case of an unack
         if (!reply.getAccepted()) {
@@ -90,8 +105,11 @@ public class PhaseOneResponseProcessor
                 }
             }
         }
-
-        boolean hasQuorum = promise_replies >= scheduler.quorum(high_ballot);
+        
+        boolean hasQuorum = false;
+        if(this.promise_high_config_replies >= 3 && this.promise_low_config_replies >=2){
+            hasQuorum = true;
+        }
 
         // check if we have enough ack promise replies
         if (hasQuorum) {
