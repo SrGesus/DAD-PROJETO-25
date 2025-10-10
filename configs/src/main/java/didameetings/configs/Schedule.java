@@ -19,4 +19,6 @@ public abstract class Schedule {
     abstract Integer leader(int ballot);
 
     abstract Integer quorum(int ballot);
+
+    abstract Map<Integer, List<Integer>> acceptorsByBallot(int low_ballot, int high_ballot);
 }

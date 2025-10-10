@@ -49,4 +49,11 @@ public class ScheduleB extends Schedule {
         if (ballot < 2) return 2;
         else return 3;
     }
+
+    public Map<Integer, List<Integer>> acceptorsByBallot(int low_ballot, int high_ballot) {
+        Map<Integer, List<Integer>> acceptors = new TreeMap<>();
+        if (low_ballot < 2) acceptors.put(low_ballot, this.acceptors_start);
+        if (high_ballot >= 2) acceptors.put(high_ballot, this.acceptors_end);
+        return acceptors;
+    }
 }

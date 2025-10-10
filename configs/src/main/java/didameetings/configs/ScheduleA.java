@@ -34,12 +34,14 @@ public class ScheduleA extends Schedule {
     }
 
     public Integer leader(int ballot) {
-        int leader = ballot % 3;
-
-        return new Integer(leader);
+        return ballot % 3;
     }
 
     public Integer quorum(int ballot) {
         return 2;
+    }
+
+    public Map<Integer, List<Integer>> acceptorsByBallot(int low_ballot, int high_ballot) {
+        return Map.of(low_ballot, this.all_acceptors);
     }
 }
