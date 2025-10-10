@@ -2,6 +2,8 @@ package didameetings.util;
 
 import java.util.ArrayList;
 import java.util.Hashtable;
+import java.util.List;
+import java.util.Map;
 
 import didameetings.DidaMeetingsPaxos;
 import didameetings.DidaMeetingsPaxos.Instance;
@@ -10,16 +12,15 @@ import didameetings.configs.ConfigurationScheduler;
 public class PhaseOneResponseProcessor
         extends GenericResponseProcessor<DidaMeetingsPaxos.PhaseOneReply> {
     private boolean accepted = false;
-    private int promise_low_config_replies = 0;
-    private int promise_high_config_replies = 0;
+
+    List<Integer> promises = new ArrayList<>();
 
     private Hashtable<Integer, Integer> values;
     private Hashtable<Integer, Integer> valballots;
 
     private int maxballot = -1;
 
-    private int low_ballot;
-    private int high_ballot;
+    private Map<Integer, List<Integer>> acceptors;
 
     private ConfigurationScheduler scheduler;
 
@@ -27,10 +28,10 @@ public class PhaseOneResponseProcessor
         // System.out.println("Phase 1 processor constructor with low_ballot =" + l + "
         // high_ballot
         // = " + h);
-        this.low_ballot = l;
-        this.high_ballot = h;
 
         this.scheduler = s;
+
+        acceptors = this.scheduler.acceptorsByBallot(l, h);
 
         this.values = new Hashtable<>();
         this.valballots = new Hashtable<>();
@@ -61,23 +62,11 @@ public class PhaseOneResponseProcessor
         // current ballot number
 
         // using replies.size() instead might also work
-        if (this.low_ballot >= 2){
-            this.promise_low_config_replies = 2;
-        }
-        if(this.high_ballot < 2){
-            this.promise_high_config_replies = 3;
-        }
-        if(this.scheduler.isacceptor(reply.getServerid(), low_ballot)){
-            this.promise_low_config_replies++;
-        } 
-        if(this.scheduler.isacceptor(reply.getServerid(), high_ballot)){
-            this.promise_high_config_replies++;
-        }
+
+        this.promises.add(reply.getServerid());
 
         System.out.println("Phase 1 reply: " + reply);
-        System.out.println("Phase 1 promise for high replies: " + this.promise_high_config_replies);
-        System.out.println("Phase 1 promise for low replies: " + this.promise_low_config_replies);
-
+        System.out.println("Phase 1 promises: " + this.promises);
 
         // in case of an unack
         if (!reply.getAccepted()) {
@@ -105,11 +94,8 @@ public class PhaseOneResponseProcessor
                 }
             }
         }
-        
-        boolean hasQuorum = false;
-        if(this.promise_high_config_replies >= 3 && this.promise_low_config_replies >=2){
-            hasQuorum = true;
-        }
+
+        boolean hasQuorum = scheduler.hasQuorum(acceptors, promises);
 
         // check if we have enough ack promise replies
         if (hasQuorum) {
