@@ -139,7 +139,7 @@ public class DidaMeetingsServerState {
     }
 
     public synchronized int waitForCompletedBallot(int ballot) {
-        while (this.completed_ballot < ballot) {
+        while (this.completed_ballot < ballot && this.current_ballot <= ballot) {
             try {
                 wait();
             } catch (InterruptedException e) {
