@@ -129,13 +129,17 @@ public class DidaMeetingsServerState {
 
     public synchronized void updateCompletedBallot(int ballot) {
         ballot = this.findMaxDecidedBallot();
-        if (ballot > this.completed_ballot) this.completed_ballot = ballot;
-        this.notifyAll();
+        if (ballot > this.completed_ballot) {
+            this.completed_ballot = ballot;
+            this.notifyAll();
+        }
     }
 
     public synchronized void setCompletedBallot(int ballot) {
-        if (ballot > this.completed_ballot) this.completed_ballot = ballot;
-        this.notifyAll();
+        if (ballot > this.completed_ballot) {
+            this.completed_ballot = ballot;
+            this.notifyAll();
+        }
     }
 
     public synchronized int waitForCompletedBallot(int ballot) {

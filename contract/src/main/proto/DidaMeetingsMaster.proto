@@ -22,7 +22,7 @@ message SetDebugRequest {
 
 message SetDebugReply {
   int32 reqid   = 1;
-  bool ack      = 2;
+  bool  ack     = 2;
 }
 
 service DidaMeetingsMasterService {

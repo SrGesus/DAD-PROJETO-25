@@ -20,6 +20,7 @@ public class MainLoop implements Runnable {
     private int new_run;
     private ExecutorService executor;
     private Hashtable<Integer, Integer> phase_one_values;
+    private int max_phase_one_entry = -1;
 
     public MainLoop(DidaMeetingsServerState state) {
         this.server_state = state;
@@ -136,6 +137,9 @@ public class MainLoop implements Runnable {
                             phase_one_values = fillInPreviousUndecidedInstancesWithNoops(phase_one_values,
                                     firstUndecidedInstance);
 
+                            // When every entry seen in phase 1 is decided, this ballot is completed.
+                            max_phase_one_entry = Collections.max(phase_one_values.keySet());
+
                             // New leader, set seen commands as picked...
                             this.server_state.req_history.clearPicked();
                             phase_one_values.forEach((_, command) -> {
@@ -227,7 +231,6 @@ public class MainLoop implements Runnable {
                 // After phase2
                 if (!ballot_aborted) {
                     // read phase has occured no need to read the previous ballot
-                    this.server_state.setCompletedBallot(ballot); 
                     next_entry.command_id = phase_two_value;
                     next_entry.decided = true;
                 }
@@ -273,6 +276,12 @@ public class MainLoop implements Runnable {
                 } catch (InterruptedException e) {
                 }
             }
+        }
+
+        // If i am leader and state from previous ballots is fully replicated, update completed ballot
+        int ballot = this.server_state.getCurrentBallot();
+        if (entry_number >= max_phase_one_entry && this.server_state.scheduler.leader(ballot) == this.server_state.my_id) {
+            this.server_state.setCompletedBallot(ballot);
         }
 
         RequestRecord request_record = this.server_state.req_history.getIfPending(next_entry.getCommandId());
