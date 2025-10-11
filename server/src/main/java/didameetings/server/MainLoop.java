@@ -19,14 +19,14 @@ public class MainLoop implements Runnable {
     private int next_log_entry;
     private int new_run;
     private ExecutorService executor;
-    private Hashtable<Integer, Integer> phase_two_values;
+    private Hashtable<Integer, Integer> phase_one_values;
 
     public MainLoop(DidaMeetingsServerState state) {
         this.server_state = state;
         this.next_log_entry = -1;
         this.new_run = 0;
         executor = Executors.newFixedThreadPool(8);
-        phase_two_values = new Hashtable<Integer, Integer>();
+        phase_one_values = new Hashtable<Integer, Integer>();
     }
 
     public void run() {
@@ -131,18 +131,18 @@ public class MainLoop implements Runnable {
 
                             System.out.println(phase_one_processor.getValues());
 
-                            phase_two_values = fillRepeatedValuesFromLesserBallotsWithNOOPs(
+                            phase_one_values = fillRepeatedValuesFromLesserBallotsWithNOOPs(
                                     phase_one_processor.getValues(), phase_one_processor.getValballots());
-                            phase_two_values = fillInPreviousUndecidedInstancesWithNoops(phase_two_values,
+                            phase_one_values = fillInPreviousUndecidedInstancesWithNoops(phase_one_values,
                                     firstUndecidedInstance);
 
                             // New leader, set seen commands as picked...
                             this.server_state.req_history.clearPicked();
-                            phase_two_values.forEach((_, command) -> {
+                            phase_one_values.forEach((_, command) -> {
                                 this.server_state.req_history.tryPick(command);
                             });
 
-                            // System.out.println(phase_two_values);
+                            // System.out.println(phase_one_values);
                         }
 
                         System.out.println(
@@ -160,9 +160,9 @@ public class MainLoop implements Runnable {
                 int phase_two_value = -1;
                 if (!ballot_aborted) {
 
-                    if (phase_two_values.containsKey(entry_number)) {
+                    if (phase_one_values.containsKey(entry_number)) {
                         // Command must already be picked
-                        phase_two_value = phase_two_values.get(entry_number);
+                        phase_two_value = phase_one_values.get(entry_number);
                         System.out.println("There's key from phase 1: command -> " + phase_two_value);
                     } else {
                         // Get and pick a unpicked pending command
