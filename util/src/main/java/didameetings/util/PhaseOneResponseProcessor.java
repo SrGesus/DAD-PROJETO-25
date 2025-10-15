@@ -67,6 +67,7 @@ public class PhaseOneResponseProcessor
 
         System.out.println("Phase 1 reply: " + reply);
         System.out.println("Phase 1 promises: " + this.promises);
+        System.out.println("Phase 1 acceptors: " + this.acceptors);
 
         // in case of an unack
         if (!reply.getAccepted()) {
@@ -76,9 +77,7 @@ public class PhaseOneResponseProcessor
             this.maxballot = Math.max(reply.getMaxballot(), maxballot);
             return true; // MARK AS DONE & ABORT
         }
-        System.out.println("c");
-
-        System.out.println("Instances: " + reply.getInstancesList().toString());
+        // System.out.println("Instances: " + reply.getInstancesList().toString());
 
         for (Instance instance : reply.getInstancesList()) {
             if (this.values.containsKey(instance.getInstance())) {
@@ -99,7 +98,6 @@ public class PhaseOneResponseProcessor
 
         // check if we have enough ack promise replies
         if (hasQuorum) {
-            System.out.println("e");
             this.accepted = true;
         }
 

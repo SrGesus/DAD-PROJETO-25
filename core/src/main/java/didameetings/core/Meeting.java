@@ -17,7 +17,6 @@ public class Meeting {
         this.closed = false;
         this.without_topic = new Hashtable<Integer, Participant>();
         this.with_topic = new Hashtable<Integer, Participant>();
-        ;
     }
 
     public int max() {
@@ -28,52 +27,70 @@ public class Meeting {
         return this.id;
     }
 
-    public boolean add(Integer id) {
+    public boolean add(Integer id, int instance_nb) {
         Participant p;
 
-        if (this.closed || (this.n_participants >= this.max)) return false;
+        if (this.closed || (this.n_participants >= this.max))
+            return false;
 
-        if (this.without_topic.get(id) != null) return false;
+        if (this.without_topic.get(id) != null)
+            return false;
 
-        if (this.with_topic.get(id) != null) return false;
+        if (this.with_topic.get(id) != null)
+            return false;
 
-        p = new Participant(id);
+        p = new Participant(id, instance_nb);
         this.without_topic.put(id, p);
         this.n_participants++;
         return true;
     }
 
-    public boolean setTopic(Integer pid, int topic) {
+    public boolean setTopic(Integer pid, int topic, int instance_nb) {
         Participant p = this.without_topic.get(pid);
 
-        if (p == null) p = this.with_topic.get(pid);
-        if (p == null) return false;
-        else {
+        if (p == null)
+            p = this.with_topic.get(pid);
+
+        if (p == null)
+            return false;
+
+        if (p.instance_nb <= instance_nb) {
             p.setTopic(topic);
             this.with_topic.put(pid, p);
             this.without_topic.remove(pid);
             return true;
+        } else {
+            return false;
         }
+
+    }
+
+    public boolean setTopic(Integer pid, int topic) {
+        return this.setTopic(pid, topic, Integer.MAX_VALUE);
     }
 
     public int getTopic(Integer pid) {
         Participant p = this.with_topic.get(pid);
 
-        if (p == null) return -1;
-        else return p.getTopic();
+        if (p == null)
+            return -1;
+        else
+            return p.getTopic();
     }
 
     public boolean close() {
         if (!this.closed) {
             this.closed = true;
             return true;
-        } else return false;
+        } else
+            return false;
     }
 
     public Participant getParticipant(int id) {
         Participant p = this.without_topic.get(id);
 
-        if (p == null) p = this.with_topic.get(id);
+        if (p == null)
+            p = this.with_topic.get(id);
 
         return p;
     }

@@ -24,29 +24,29 @@ public class MeetingManager {
         return true;
     }
 
-    public boolean add(Integer mid, Integer pid) {
+    public boolean add(Integer mid, Integer pid, int instance_nb) {
         Meeting meeting = this.open_meetings.get(mid);
 
         if (meeting == null) return false;
 
-        return meeting.add(pid);
+        return meeting.add(pid, instance_nb);
     }
 
-    public boolean setTopic(Integer mid, Integer pid, int topic_id) {
+    public boolean setTopic(Integer mid, Integer pid, int topic_id, int instance_nb) {
         Meeting meeting = this.open_meetings.get(mid);
 
         if (meeting == null) meeting = this.closed_meetings.get(mid);
 
         if (meeting == null) return false;
 
-        return meeting.setTopic(pid, topic_id);
+        return meeting.setTopic(pid, topic_id, instance_nb);
     }
 
-    public boolean addAndClose(Integer mid, Integer pid) {
+    public boolean addAndClose(Integer mid, Integer pid, int instance_nb) {
         Meeting meeting = this.open_meetings.get(mid);
 
         if (meeting != null) {
-            meeting.add(pid);
+            meeting.add(pid, instance_nb);
             if (meeting.size() == meeting.max()) {
                 meeting.close();
                 this.closed_meetings.put(mid, meeting);
@@ -98,7 +98,7 @@ public class MeetingManager {
 
         ids = this.open_meetings.keys();
         while (ids.hasMoreElements()) {
-            mid = new Integer(ids.nextElement());
+            mid = ids.nextElement();
             m = this.open_meetings.get(mid);
 
             System.out.println("\n\t Meeting " + mid);
@@ -106,7 +106,7 @@ public class MeetingManager {
             System.out.println("\n\t\t with topic: ");
             plist = m.participantsWithTopic();
             while (plist.hasMoreElements()) {
-                pid = new Integer(plist.nextElement());
+                pid = plist.nextElement();
                 topic = m.getTopic(pid);
                 System.out.println("\n\t\t\t(" + pid + "," + topic + ") ");
             }
@@ -114,7 +114,7 @@ public class MeetingManager {
             System.out.println("\n\t\t without topic: ");
             plist = m.participantsWithoutTopic();
             while (plist.hasMoreElements()) {
-                pid = new Integer(plist.nextElement());
+                pid = plist.nextElement();
                 System.out.println("\n\t\t\t(" + pid + ") ");
             }
         }
@@ -123,7 +123,7 @@ public class MeetingManager {
 
         ids = this.closed_meetings.keys();
         while (ids.hasMoreElements()) {
-            mid = new Integer(ids.nextElement());
+            mid = ids.nextElement();
             m = this.closed_meetings.get(mid);
 
             System.out.println("\n\t Meeting " + mid);
@@ -131,7 +131,7 @@ public class MeetingManager {
             System.out.println("\n\t\t with topic: ");
             plist = m.participantsWithTopic();
             while (plist.hasMoreElements()) {
-                pid = new Integer(plist.nextElement());
+                pid = plist.nextElement();
                 topic = m.getTopic(pid);
                 System.out.println("\n\t\t\t(" + pid + "," + topic + ") ");
             }
@@ -139,7 +139,7 @@ public class MeetingManager {
             System.out.println("\n\t\t without topic: ");
             plist = m.participantsWithoutTopic();
             while (plist.hasMoreElements()) {
-                pid = new Integer(plist.nextElement());
+                pid = plist.nextElement();
                 System.out.println("\n\t\t\t(" + pid + ") ");
             }
         }

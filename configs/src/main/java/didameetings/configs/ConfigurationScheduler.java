@@ -10,13 +10,17 @@ public class ConfigurationScheduler {
     }
 
     public ConfigurationScheduler(char option) {
-        if (option == 'B') s = new ScheduleB();
-        else s = new ScheduleA();
+        if (option == 'B')
+            s = new ScheduleB();
+        else
+            s = new ScheduleA();
     }
 
     public void setSchedule(char option) {
-        if (option == 'A') s = new ScheduleA();
-        else if (option == 'B') s = new ScheduleB();
+        if (option == 'A')
+            s = new ScheduleA();
+        else if (option == 'B')
+            s = new ScheduleB();
     }
 
     public List<Integer> learners(int ballot) {
@@ -54,10 +58,12 @@ public class ConfigurationScheduler {
     public Map<Integer, List<Integer>> acceptorsByBallot(int low_ballot, int high_ballot) {
         return s.acceptorsByBallot(low_ballot, high_ballot);
     }
-    
+
     public boolean hasQuorum(Map<Integer, List<Integer>> acceptors, List<Integer> accepts) {
         // True if we have a majority in all configurations
         return acceptors.entrySet().stream().allMatch(
-                a -> accepts.stream().filter(id -> a.getValue().contains(id)).count() >= this.quorum(a.getKey()));
+                a -> accepts.stream().filter(id -> a.getValue().contains(id)).count() >= this.quorum(a.getKey())
+
+        );
     }
 }

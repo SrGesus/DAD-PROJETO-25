@@ -63,12 +63,28 @@ public class RequestHistory {
         return this.processed.get(id);
     }
 
+    public synchronized RequestRecord waitUntilProcessed(int requestid) {
+        if (requestid == -1) {
+            return noop;
+        }
+        RequestRecord r = null;
+        while ((r = this.pending.get(requestid)) == null) {
+            try {
+                wait();
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+        return r;
+    }
+
     public synchronized RequestRecord getIfExists(int requestid) {
         RequestRecord record;
         Integer id = requestid;
 
         record = this.pending.get(id);
-        if (record == null) record = this.processed.get(id);
+        if (record == null)
+            record = this.processed.get(id);
         return record;
     }
 
@@ -81,6 +97,14 @@ public class RequestHistory {
         this.pending.put(id, record);
     }
 
+    public synchronized void addToProcessed(int requestid, RequestRecord record) {
+        if (requestid == -1) {
+            return;
+        }
+        this.processed.put(requestid, record);
+        this.notifyAll();
+    }
+
     public synchronized RequestRecord moveToProcessed(int requestid) {
         if (requestid == -1) {
             return noop;
@@ -88,6 +112,7 @@ public class RequestHistory {
         Integer id = requestid;
         RequestRecord record = this.pending.remove(id);
         this.processed.put(id, record);
+        this.notifyAll();
         return record;
     }
 

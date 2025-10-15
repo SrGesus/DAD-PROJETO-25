@@ -104,7 +104,8 @@ public class MainLoop implements Runnable {
 
                         int low_ballot = Math.max(completed_ballot, 0);
                         int high_ballot = ballot;
-                        List<Integer> combinedAcceptors = this.server_state.scheduler.acceptorsinrange(low_ballot, high_ballot); // see if previous acceptors are needed 
+                        List<Integer> combinedAcceptors = this.server_state.scheduler.acceptorsinrange(low_ballot,
+                                high_ballot); // see if previous acceptors are needed
                         int n_combinedAcceptors = combinedAcceptors.size(); // size of all the acceptors
 
                         PhaseOneResponseProcessor phase_one_processor = new PhaseOneResponseProcessor(
@@ -130,15 +131,13 @@ public class MainLoop implements Runnable {
                         } else {
                             this.server_state.setLeaderStable(true);
 
-                            System.out.println(phase_one_processor.getValues());
-
                             phase_one_values = fillRepeatedValuesFromLesserBallotsWithNOOPs(
                                     phase_one_processor.getValues(), phase_one_processor.getValballots());
                             phase_one_values = fillInPreviousUndecidedInstancesWithNoops(phase_one_values,
                                     firstUndecidedInstance);
 
                             // When every entry seen in phase 1 is decided, this ballot is completed.
-                            max_phase_one_entry = Collections.max(phase_one_values.keySet());
+                            if (!phase_one_values.isEmpty()) max_phase_one_entry = Collections.max(phase_one_values.keySet());
 
                             // New leader, set seen commands as picked...
                             this.server_state.req_history.clearPicked();
@@ -146,7 +145,6 @@ public class MainLoop implements Runnable {
                                 this.server_state.req_history.tryPick(command);
                             });
 
-                            // System.out.println(phase_one_values);
                         }
 
                         System.out.println(
@@ -278,11 +276,15 @@ public class MainLoop implements Runnable {
             }
         }
 
-        // If i am leader and state from previous ballots is fully replicated, update completed ballot
+        // If i am leader and state from previous ballots is fully replicated, update
+        // completed ballot
         int ballot = this.server_state.getCurrentBallot();
-        if (entry_number >= max_phase_one_entry && this.server_state.scheduler.leader(ballot) == this.server_state.my_id) {
+        if (entry_number >= max_phase_one_entry
+                && this.server_state.scheduler.leader(ballot) == this.server_state.my_id) {
             this.server_state.setCompletedBallot(ballot);
         }
+
+        System.out.println("AAAAA");
 
         RequestRecord request_record = this.server_state.req_history.getIfPending(next_entry.getCommandId());
 
@@ -320,12 +322,12 @@ public class MainLoop implements Runnable {
                 break;
             case DidaMeetingsAction.ADD:
                 result = this.server_state.meeting_manager.addAndClose(
-                        command.meetingId(), command.participantId());
+                        command.meetingId(), command.participantId(), entry_number);
                 break;
-            case DidaMeetingsAction.TOPIC:
-                result = this.server_state.meeting_manager.setTopic(
-                        command.meetingId(), command.participantId(), command.topicId());
-                break;
+            // case DidaMeetingsAction.TOPIC:
+            //     // result = this.server_state.meeting_manager.setTopic(
+            //             // command.meetingId(), command.participantId(), command.topicId(), entry_number);
+            //     break;
             case DidaMeetingsAction.CLOSE:
                 result = this.server_state.meeting_manager.close(command.meetingId());
                 break;

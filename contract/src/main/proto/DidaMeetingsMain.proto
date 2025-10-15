@@ -30,11 +30,13 @@ message TopicRequest {
   int32 meetingid     = 2;
   int32 participantid = 3;
   int32 topicid       = 4;
+  int32 instance_nb   = 5;
 }
 
 message TopicReply {
-  int32 reqid   = 1;
-  bool  result	= 2;
+  int32 reqid       = 1;
+  bool  result	    = 2;
+  int32 instance_nb = 5;
 }
 
 message CloseRequest {

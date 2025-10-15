@@ -104,26 +104,28 @@ public class DidaMeetingsMainServiceImpl
         int mid = request.getMeetingid();
         int pid = request.getParticipantid();
         int topic = request.getTopicid();
+        int instance_nb = request.getInstanceNb();
 
         // for debug purposes
         System.out.println("reqid " + reqid + " meetingid " + mid);
 
-        DidaMeetingsCommand command =
-                new DidaMeetingsCommand(DidaMeetingsAction.TOPIC, mid, pid, topic);
+        // DidaMeetingsCommand command =
+        //         new DidaMeetingsCommand(DidaMeetingsAction.TOPIC, mid, pid, topic);
 
         // for debug purposes
         System.out.println("Adding topic request with reqid " + reqid + " to pending");
 
-        RequestRecord request_record = new RequestRecord(reqid, command);
-        this.server_state.req_history.addToPending(reqid, request_record);
-        this.server_state.main_loop.wakeup_newcommand();
-        boolean result = request_record.waitForResponse();
+        if (instance_nb >= 0) {
+                this.server_state.paxos_log.waitUntilProcessed(instance_nb);
+        }
+        
+        boolean result = this.server_state.meeting_manager.setTopic(mid, pid, topic, instance_nb);
 
         // for debug purposes
         System.out.println("Result is ready for lock request with reqid " + reqid);
 
         DidaMeetingsMain.TopicReply response =
-                DidaMeetingsMain.TopicReply.newBuilder().setReqid(reqid).setResult(result).build();
+                DidaMeetingsMain.TopicReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.findMaxDecidedInstance()).build();
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();

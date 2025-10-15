@@ -5,15 +5,12 @@ import java.util.*;
 public class Participant {
     private int id;
     private int topic;
+    int instance_nb;
 
-    public Participant(int id) {
+    public Participant(int id, int instance_nb) {
         this.id = id;
+        this.instance_nb = instance_nb;
         this.topic = -1;
-    }
-
-    public Participant(int id, int topic) {
-        this.id = id;
-        this.topic = topic;
     }
 
     public int getId() {

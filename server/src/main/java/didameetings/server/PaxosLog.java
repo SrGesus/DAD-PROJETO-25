@@ -12,7 +12,7 @@ public class PaxosLog {
         this.log = new Hashtable<Integer, PaxosInstance>();
     }
 
-    public Set<Map.Entry<Integer,PaxosInstance>> getLogEntries() {
+    public Set<Map.Entry<Integer, PaxosInstance>> getLogEntries() {
         return this.log.entrySet();
     }
 
@@ -24,13 +24,29 @@ public class PaxosLog {
         return this.log.get(position);
     }
 
+    public synchronized PaxosInstance waitUntilProcessed(int position) {
+        PaxosInstance instance = this.getEntry(position);
+        
+        while (instance == null || !instance.processed) {
+            System.out.println("Previous paxos instance is not on log or not processed yet.");
+            try {
+                wait();
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+
+        return instance;
+    }
+
     public synchronized PaxosInstance testAndSetEntry(int position) {
         PaxosInstance entry = this.log.get(position);
 
         if (entry == null) {
             entry = new PaxosInstance(position);
             this.log.put(position, entry);
-            if (position > max_started) max_started = position;
+            if (position > max_started)
+                max_started = position;
         }
         return entry;
     }
@@ -41,7 +57,8 @@ public class PaxosLog {
         if (entry == null) {
             entry = new PaxosInstance(position, ballot);
             this.log.put(position, entry);
-            if (position > max_started) max_started = position;
+            if (position > max_started)
+                max_started = position;
         }
         return entry;
     }

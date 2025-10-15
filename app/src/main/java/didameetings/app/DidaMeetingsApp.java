@@ -32,6 +32,7 @@ public class DidaMeetingsApp {
     private DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceStub[] async_stubs;
     private char schedule;
     private ConfigurationScheduler scheduler;
+    private int instance_nb = -1;
 
     public DidaMeetingsApp() {
         this.interactive_mode = true;
@@ -132,7 +133,14 @@ public class DidaMeetingsApp {
         return result;
     }
 
+    private void updateInstanceNb(int instance_nb) {
+        this.instance_nb = Integer.max(instance_nb, this.instance_nb);
+    }
+
     private boolean topic(int mid, int pid, int topic) {
+        return this.topic(mid, pid, topic, true);
+    }
+    private boolean topic(int mid, int pid, int topic, boolean retry) {
         this.sequence_number = this.sequence_number + 1;
         int reqid = this.sequence_number * 100 + client_id;
         boolean result = false;
@@ -146,6 +154,7 @@ public class DidaMeetingsApp {
         topic_request.setMeetingid(mid);
         topic_request.setParticipantid(pid);
         topic_request.setTopicid(topic);
+        topic_request.setInstanceNb(this.instance_nb);
 
         ArrayList<DidaMeetingsMain.TopicReply> topic_responses =
                 new ArrayList<DidaMeetingsMain.TopicReply>();
@@ -163,6 +172,7 @@ public class DidaMeetingsApp {
             Iterator<DidaMeetingsMain.TopicReply> topic_iterator = topic_responses.iterator();
             DidaMeetingsMain.TopicReply topic_reply = topic_iterator.next();
             result = topic_reply.getResult();
+            updateInstanceNb(topic_reply.getInstanceNb());
             if (result) {
                 System.out.println(
                         "Meeting with id "
@@ -173,7 +183,12 @@ public class DidaMeetingsApp {
                                 + topic
                                 + "\n");
             } else {
-                System.out.println("Topic operation failed\n");
+                if (retry) {
+                    // If failure retry one time
+                    return this.topic(mid, pid, topic, false);
+                } else {
+                    System.out.println("Topic operation failed\n");
+                }
             }
         } else
             System.out.println("Panic...error while adding topic to a participant in a meeting\n");

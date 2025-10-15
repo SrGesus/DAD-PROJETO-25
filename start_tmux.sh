@@ -76,17 +76,18 @@ esac
 
 ADDITIONAL_SERVERS=()
 
-for i in $(seq $(( server_count - 1 ))); do
+for i in $(seq 1 $(( server_count - 1 ))); do
+    if [ $i -eq 4 ]; then
+        ADDITIONAL_SERVERS+=("select-pane" "-U" ";" "select-pane" "-U" ";"  "select-pane" "-U" ";")
+    fi
     ADDITIONAL_SERVERS+=("split-window" "mvn exec:java -pl server -Dexec.args='$port $i $schedule $capacity'" ";")
 done
 
 ADDITIONAL_CLIENTS=()
 
-if [ "$client_count" -gt 1 ]; then
-    for i in $(seq 2 "$client_count"); do
-        ADDITIONAL_CLIENTS+=("split-window" "mvn exec:java -pl app -Dexec.args='$i localhost $port $schedule'" ";")
-    done
-fi
+for i in $(seq 0 $(( client_count - 1 ))); do
+    ADDITIONAL_CLIENTS+=("split-window" "mvn exec:java -pl app -Dexec.args='$i localhost $port $schedule'" ";")
+done
 
 ADDITIONAL_CONSOLE=()
 if $debug; then
@@ -105,6 +106,8 @@ echo "schedule     = " "$schedule"
 echo "client count = " "$client_count"
 echo "console      = " "$debug"
 echo
+
+echo "${ADDITIONAL_SERVERS[@]}"
 
 tmux \
     new-session "mvn exec:java -pl server -Dexec.args=\"$port 0 $schedule $capacity\"" \; \
