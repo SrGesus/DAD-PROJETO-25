@@ -4,7 +4,7 @@
 port=16000
 capacity=10
 client_count=1
-schedule=A
+schedule=B
 debug=false
 
 # print usage
@@ -65,7 +65,7 @@ case "$schedule" in
       server_count=3
       ;;
     B)
-      server_count=5
+      server_count=6
       ;;
     *)
       echo "ERROR: Schedule must be either A or B."
