@@ -31,6 +31,7 @@ public class DidaMeetingsServerState {
     private int debug_mode;
     private boolean freezed = false;
     private boolean delayed = false;
+    private boolean doNotNotifyLearners = false;
     private boolean leader_stable = false;
     private int first_clean_instance = -1;
     private int last_clean_instance = -1;
@@ -170,6 +171,12 @@ public class DidaMeetingsServerState {
             case 5:
                 this.delayed = false;
                 break;
+            case 6:
+                this.doNotNotifyLearners = true;
+                break;
+            case 7:
+                this.doNotNotifyLearners = false;
+                break;
             default:
                 // No action for other modes
                 return;
@@ -183,6 +190,10 @@ public class DidaMeetingsServerState {
 
     public synchronized boolean getDelayed() {
         return this.delayed;
+    }
+
+    public synchronized boolean getDoNotNotifyLearners() {
+        return this.doNotNotifyLearners;
     }
 
     public void delayBeforeRequest() {

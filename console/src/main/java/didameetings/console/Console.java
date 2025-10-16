@@ -45,6 +45,8 @@ public class Console {
         System.out.println("  unfreeze");
         System.out.println("  slow-mode-on");
         System.out.println("  slow-mode-off");
+        System.out.println("  dnnl-true");
+        System.out.println("  dnnl-false");
     }
 
     public void debug(String parameter1, String parameter2) {
@@ -68,6 +70,12 @@ public class Console {
                         break;
                     case "slow-mode-off":
                         mode = 5;
+                        break;
+                    case "dnnl-true":
+                        mode = 6;
+                        break;
+                    case "dnnl-false":
+                        mode = 7;
                         break;
                     default:
                         mode = 0;

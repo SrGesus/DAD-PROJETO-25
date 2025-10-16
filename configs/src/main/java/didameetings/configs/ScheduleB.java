@@ -40,13 +40,13 @@ public class ScheduleB extends Schedule {
     }
 
     public Integer leader(int ballot) {
-        if (ballot < 2) return new Integer(ballot);
-        else if (ballot < 5) return new Integer(ballot + 1);
-        else return new Integer(5);
+        if (ballot < 2) return ballot;
+        else if (ballot < 5) return ballot + 1;
+        else return 5;
     }
 
     public Integer quorum(int ballot) {
-        if (ballot < 2) return new Integer(2);
-        else return new Integer(3);
+        if (ballot < 2) return 2;
+        else return 3;
     }
 }

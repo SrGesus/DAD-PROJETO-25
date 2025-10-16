@@ -109,7 +109,7 @@ public class DidaMeetingsPaxosServiceImpl
         responseObserver.onCompleted();
 
         // Notify learners
-        if (accepted == true) {
+        if (accepted && !this.server_state.getDoNotNotifyLearners()) {
 
             Context ctx = Context.current().fork();
             ctx.run(
