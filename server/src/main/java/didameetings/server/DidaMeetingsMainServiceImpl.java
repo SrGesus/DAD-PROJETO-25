@@ -46,7 +46,7 @@ public class DidaMeetingsMainServiceImpl
         System.out.println("Result is ready for open request with reqid " + reqid);
 
         DidaMeetingsMain.OpenReply response =
-                DidaMeetingsMain.OpenReply.newBuilder().setReqid(reqid).setInstanceNb(server_state.findMaxDecidedInstance()).build();
+                DidaMeetingsMain.OpenReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.findMaxDecidedInstance()).build();
         responseObserver.onNext(response);
         responseObserver.onCompleted();
     }
@@ -83,7 +83,7 @@ public class DidaMeetingsMainServiceImpl
         System.out.println("Result is ready for add request with reqid " + reqid);
 
         DidaMeetingsMain.AddReply response =
-                DidaMeetingsMain.AddReply.newBuilder().setReqid(reqid).setInstanceNb(server_state.findMaxDecidedInstance()).build();
+                DidaMeetingsMain.AddReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.findMaxDecidedInstance()).build();
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
@@ -162,7 +162,7 @@ public class DidaMeetingsMainServiceImpl
         System.out.println("Result is ready for close request with reqid " + reqid);
 
         DidaMeetingsMain.CloseReply response =
-                DidaMeetingsMain.CloseReply.newBuilder().setReqid(reqid).setInstanceNb(server_state.findMaxDecidedInstance()).build();
+                DidaMeetingsMain.CloseReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.findMaxDecidedInstance()).build();
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
@@ -198,7 +198,7 @@ public class DidaMeetingsMainServiceImpl
         System.out.println("Result is ready for dump request with reqid " + reqid);
 
         DidaMeetingsMain.DumpReply response =
-                DidaMeetingsMain.DumpReply.newBuilder().setReqid(reqid).setInstanceNb(server_state.findMaxDecidedInstance()).build();
+                DidaMeetingsMain.DumpReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.findMaxDecidedInstance()).build();
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
