@@ -86,6 +86,7 @@ public class DidaMeetingsApp {
             result = open_reply.getResult();
             if (result) {
                 System.out.println("Meeting opened with id " + mid + "\n");
+                updateInstanceNb(open_reply.getInstanceNb());
             } else {
                 System.out.println("Open meeting operation failed\n");
             }
@@ -125,6 +126,7 @@ public class DidaMeetingsApp {
             if (result) {
                 System.out.println(
                         "Added participant with id " + pid + " to meeting with id " + mid + "\n");
+                updateInstanceNb(add_reply.getInstanceNb());
             } else {
                 System.out.println("Add participant to meeting operation failed\n");
             }
@@ -227,6 +229,7 @@ public class DidaMeetingsApp {
             result = close_reply.getResult();
             if (result) {
                 System.out.println("Meeting closed with id " + mid + "\n");
+                updateInstanceNb(close_reply.getInstanceNb());
             } else {
                 System.out.println("Close meeting operation failed\n");
             }
@@ -263,6 +266,7 @@ public class DidaMeetingsApp {
             result = dump_reply.getResult();
             if (result) {
                 System.out.println("Dump requested\n");
+                updateInstanceNb(dump_reply.getInstanceNb());
             } else {
                 System.out.println("Dump failed\n");
             }

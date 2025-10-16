@@ -12,6 +12,7 @@ message OpenRequest {
 message OpenReply {
   int32 reqid   = 1;
   bool  result	= 2;
+  int32 instance_nb = 3;
 }
 
 message AddRequest {
@@ -23,6 +24,7 @@ message AddRequest {
 message AddReply {
   int32 reqid   = 1;
   bool  result	= 2;
+  int32 instance_nb = 3;
 }
 
 message TopicRequest {
@@ -47,6 +49,7 @@ message CloseRequest {
 message CloseReply {
   int32 reqid   = 1;
   bool  result	= 2;
+  int32 instance_nb = 3;
 }
 
 message DumpRequest {
@@ -56,6 +59,7 @@ message DumpRequest {
 message DumpReply {
   int32 reqid   = 1;
   bool  result	= 2;
+  int32 instance_nb = 3;
 }
 
 service DidaMeetingsMainService {
