@@ -4,7 +4,6 @@ package didameetings.server;
 import didameetings.DidaMeetingsMain;
 import didameetings.DidaMeetingsMainServiceGrpc;
 import io.grpc.stub.StreamObserver;
-import java.util.Random;
 
 public class DidaMeetingsMainServiceImpl
         extends DidaMeetingsMainServiceGrpc.DidaMeetingsMainServiceImplBase {
@@ -46,7 +45,7 @@ public class DidaMeetingsMainServiceImpl
         System.out.println("Result is ready for open request with reqid " + reqid);
 
         DidaMeetingsMain.OpenReply response =
-                DidaMeetingsMain.OpenReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.findMaxDecidedInstance()).build();
+                DidaMeetingsMain.OpenReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.paxos_log.getMaxProcessed()).build();
         responseObserver.onNext(response);
         responseObserver.onCompleted();
     }
@@ -83,7 +82,7 @@ public class DidaMeetingsMainServiceImpl
         System.out.println("Result is ready for add request with reqid " + reqid);
 
         DidaMeetingsMain.AddReply response =
-                DidaMeetingsMain.AddReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.findMaxDecidedInstance()).build();
+                DidaMeetingsMain.AddReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.paxos_log.getMaxProcessed()).build();
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
@@ -125,7 +124,7 @@ public class DidaMeetingsMainServiceImpl
         System.out.println("Result is ready for lock request with reqid " + reqid);
 
         DidaMeetingsMain.TopicReply response =
-                DidaMeetingsMain.TopicReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.findMaxDecidedInstance()).build();
+                DidaMeetingsMain.TopicReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.paxos_log.getMaxProcessed()).build();
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
@@ -162,7 +161,7 @@ public class DidaMeetingsMainServiceImpl
         System.out.println("Result is ready for close request with reqid " + reqid);
 
         DidaMeetingsMain.CloseReply response =
-                DidaMeetingsMain.CloseReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.findMaxDecidedInstance()).build();
+                DidaMeetingsMain.CloseReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.paxos_log.getMaxProcessed()).build();
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();
@@ -198,7 +197,7 @@ public class DidaMeetingsMainServiceImpl
         System.out.println("Result is ready for dump request with reqid " + reqid);
 
         DidaMeetingsMain.DumpReply response =
-                DidaMeetingsMain.DumpReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.findMaxDecidedInstance()).build();
+                DidaMeetingsMain.DumpReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.paxos_log.getMaxProcessed()).build();
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();

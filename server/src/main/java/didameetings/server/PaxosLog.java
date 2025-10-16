@@ -6,6 +6,7 @@ import java.util.Set;
 
 public class PaxosLog {
     private int max_started = -1;
+    private int max_processed = -1;
     private Hashtable<Integer, PaxosInstance> log;
 
     public PaxosLog() {
@@ -25,6 +26,10 @@ public class PaxosLog {
     }
 
     public synchronized PaxosInstance waitUntilProcessed(int position) {
+        if (position < 0) {
+            return null;
+        }
+
         PaxosInstance instance = this.getEntry(position);
         
         while (instance == null || !instance.processed) {
@@ -34,9 +39,20 @@ public class PaxosLog {
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
+            instance = this.getEntry(position);
         }
 
         return instance;
+    }
+
+    public synchronized void setProcessed(int position) {
+        this.getEntry(position).processed = true;
+        max_processed = position;
+        notifyAll();
+    }
+
+    public synchronized int getMaxProcessed() {
+        return max_processed;
     }
 
     public synchronized PaxosInstance testAndSetEntry(int position) {
@@ -62,6 +78,7 @@ public class PaxosLog {
         }
         return entry;
     }
+
 
     public synchronized int getMaxStarted() {
         return max_started;

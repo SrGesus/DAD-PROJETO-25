@@ -264,17 +264,7 @@ public class MainLoop implements Runnable {
                         + next_entry.command_id);
 
         // Make sure previous paxos instance exists and has been processed
-        PaxosInstance previous_instance = this.server_state.paxos_log.getEntry(entry_number - 1);
-
-        while (entry_number != 0 && (previous_instance == null || !previous_instance.processed)) {
-            System.out.println("Previous paxos instance is not on log or not processed yet.");
-            synchronized (this) {
-                try {
-                    wait();
-                } catch (InterruptedException e) {
-                }
-            }
-        }
+        this.server_state.paxos_log.waitUntilProcessed(entry_number - 1);
 
         // If i am leader and state from previous ballots is fully replicated, update
         // completed ballot
@@ -283,8 +273,6 @@ public class MainLoop implements Runnable {
                 && this.server_state.scheduler.leader(ballot) == this.server_state.my_id) {
             this.server_state.setCompletedBallot(ballot);
         }
-
-        System.out.println("AAAAA");
 
         RequestRecord request_record = this.server_state.req_history.getIfPending(next_entry.getCommandId());
 
@@ -357,7 +345,7 @@ public class MainLoop implements Runnable {
                         + result);
         request_record.setResponse(result);
         this.server_state.req_history.moveToProcessed(request_record.getId());
-        this.server_state.paxos_log.getEntry(entry_number).processed = true;
+        this.server_state.paxos_log.setProcessed(entry_number);
     }
 
     Hashtable<Integer, Integer> fillRepeatedValuesFromLesserBallotsWithNOOPs(
