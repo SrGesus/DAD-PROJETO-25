@@ -1,4 +1,4 @@
-# DAD2526 - Checkpoint release
+# DAD2526 - Final release
 
 
 
@@ -10,6 +10,10 @@ The following packages are implemented:
 baseline is bogus. Complete the baseline, namely by doing a proper Paxos “phase 1".
 
 2. Multi-Paxos. The system implements Multi-Paxos, running “Schedule A”. 
+
+3. Vertical Paxos I. The system implements “Schedule B”. And Vertical paxos was implemented to allow the changing set of Acceptors.
+
+4. Fast TOPIC. The system implements a custom algorithm for a faster and eventually consistent TOPIC operation.
 
 # Launching
 

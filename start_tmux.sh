@@ -85,7 +85,7 @@ done
 
 ADDITIONAL_CLIENTS=()
 
-for i in $(seq 0 $(( client_count - 1 ))); do
+for i in $(seq 2 $(( client_count ))); do
     ADDITIONAL_CLIENTS+=("split-window" "mvn exec:java -pl app -Dexec.args='$i localhost $port $schedule'" ";")
 done
 
