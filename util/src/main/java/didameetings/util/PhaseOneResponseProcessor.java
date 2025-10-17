@@ -65,7 +65,7 @@ public class PhaseOneResponseProcessor
 
         this.promises.add(reply.getServerid());
 
-        System.out.println("Phase 1 reply: " + reply);
+        System.out.println("Phase 1 reply: " + reply.getInstancesList());
         System.out.println("Phase 1 promises: " + this.promises);
         System.out.println("Phase 1 acceptors: " + this.acceptors);
 

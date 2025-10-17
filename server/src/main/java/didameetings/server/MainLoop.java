@@ -137,7 +137,12 @@ public class MainLoop implements Runnable {
                                     firstUndecidedInstance);
 
                             // When every entry seen in phase 1 is decided, this ballot is completed.
-                            if (!phase_one_values.isEmpty()) max_phase_one_entry = Collections.max(phase_one_values.keySet());
+                            if (!phase_one_values.isEmpty()) {
+                                max_phase_one_entry = Collections.max(phase_one_values.keySet());
+                            } else {
+                                max_phase_one_entry = -1;
+                                this.server_state.setCompletedBallot(ballot);
+                            }
 
                             // New leader, set seen commands as picked...
                             this.server_state.req_history.clearPicked();
@@ -169,17 +174,17 @@ public class MainLoop implements Runnable {
                     } else {
                         // Get and pick a unpicked pending command
                         RequestRecord request_record = this.server_state.req_history.getUnpickedPending();
-                        // Make sure request isn't null
                         synchronized (this) {
+                            // Make sure request isn't null
                             while (request_record == null) {
                                 // Must check i
-                                System.out.println("Record not available!");
+                                System.out.println("Record for " + next_entry + " not available!");
                                 try {
                                     wait();
                                 } catch (InterruptedException e) {
                                     e.printStackTrace();
                                 }
-                                request_record = this.server_state.req_history.getIfPending(phase_two_value);
+                                request_record = this.server_state.req_history.getUnpickedPending();
                             }
                         }
                         phase_two_value = request_record.getId();
@@ -237,12 +242,9 @@ public class MainLoop implements Runnable {
             if (!next_entry.decided) {
                 System.out.println("Entry not decided: waiting");
                 synchronized (this) {
-                    this.has_work = false;
-                    while (!this.has_work) {
-                        try {
-                            wait();
-                        } catch (InterruptedException e) {
-                        }
+                    try {
+                        wait();
+                    } catch (InterruptedException e) {
                     }
                 }
             }

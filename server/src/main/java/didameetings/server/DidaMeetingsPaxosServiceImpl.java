@@ -26,7 +26,6 @@ public class DidaMeetingsPaxosServiceImpl
 
         int instance = request.getInstance();
         int ballot = request.getRequestballot(); // read ballot
-        PaxosInstance entry = this.server_state.paxos_log.testAndSetEntry(instance, ballot);
 
         // in case the current request's ballot is bigger or equal to the node's current
         // ballot
@@ -34,7 +33,8 @@ public class DidaMeetingsPaxosServiceImpl
         if (ballot >= this.server_state.getCurrentBallot()) {
             accepted = true;
             this.server_state.setCurrentBallot(ballot);
-            entry.read_ballot = ballot;
+            // PaxosInstance entry = this.server_state.paxos_log.testAndSetEntry(instance, ballot);
+            // entry.read_ballot = ballot;
         }
 
         // System.out.println("Instance = " + instance + " ballot = " + ballot + "
@@ -59,6 +59,8 @@ public class DidaMeetingsPaxosServiceImpl
                                 .setValballot(e.getValue().write_ballot)
                                 .build())
                         .toList());
+
+        System.out.println(this.server_state.paxos_log.getLogEntries());
 
         response_builder.setMaxballot(this.server_state.getCurrentBallot());
 
