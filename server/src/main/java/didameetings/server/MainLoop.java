@@ -68,6 +68,9 @@ public class MainLoop implements Runnable {
 
     public void leaderProcess(int entry_number, PaxosInstance next_entry) {
 
+        System.out.println("leaderProcess " + entry_number);
+
+
         while (!next_entry.decided) {
             int ballot = this.server_state.getCurrentBallot();
             int completed_ballot = this.server_state.getCompletedBallot();
@@ -240,7 +243,7 @@ public class MainLoop implements Runnable {
             }
 
             if (!next_entry.decided) {
-                System.out.println("Entry not decided: waiting");
+                System.out.println("Entry " + entry_number + " not decided: waiting");
                 synchronized (this) {
                     try {
                         wait();
