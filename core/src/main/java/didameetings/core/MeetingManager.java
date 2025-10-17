@@ -148,4 +148,19 @@ public class MeetingManager {
 
         return true;
     }
+
+    public Meeting getMeeting(int mid) {
+        Meeting meeting = this.open_meetings.get(mid);
+        if (meeting == null) meeting = this.closed_meetings.get(mid);
+        if (meeting == null) return null;
+        return meeting;
+    }
+
+    public Participant getMeetingParticipant(int mid, int pid) {
+        Meeting meeting = this.getMeeting(mid);
+
+        if (meeting == null) return null;
+
+        return meeting.getParticipant(pid);
+    }
 }

@@ -124,7 +124,7 @@ public class DidaMeetingsMainServiceImpl
         System.out.println("Result is ready for lock request with reqid " + reqid);
 
         DidaMeetingsMain.TopicReply response =
-                DidaMeetingsMain.TopicReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.paxos_log.getMaxProcessed()).build();
+                DidaMeetingsMain.TopicReply.newBuilder().setReqid(reqid).setResult(result).setInstanceNb(server_state.paxos_log.getMaxProcessed()).setRetrySuc(this.server_state.meeting_manager.getMeetingParticipant(mid, pid) != null).build();
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();

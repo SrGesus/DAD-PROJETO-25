@@ -185,8 +185,8 @@ public class DidaMeetingsApp {
                                 + topic
                                 + "\n");
             } else {
-                if (retry) {
-                    // If failure retry one time
+                if (retry && topic_reply.getRetrySuc()) {
+                    // If failure retry one time if the reply says retry would succeed
                     return this.topic(mid, pid, topic, false);
                 } else {
                     System.out.println("Topic operation failed\n");

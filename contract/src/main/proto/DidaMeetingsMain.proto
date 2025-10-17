@@ -38,7 +38,8 @@ message TopicRequest {
 message TopicReply {
   int32 reqid       = 1;
   bool  result	    = 2;
-  int32 instance_nb = 5;
+  bool  retry_suc   = 3;
+  int32 instance_nb = 4;
 }
 
 message CloseRequest {
